@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
+import { View } from 'react-native'
 import settingState from '@/store/setting/state'
 import MusicList from './MusicList'
 import MyList from './MyList'
 import { useTheme } from '@/store/theme/hook'
+import { useHorizontalMode } from '@/utils/hooks'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
 import { COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeW } from '@/utils/pixelRatio'
+import { createStyle } from '@/utils/tools'
 import type { InitState as CommonState } from '@/store/common/state'
 
 const MAX_WIDTH = scaleSizeW(400)
@@ -13,7 +16,7 @@ const MAX_WIDTH = scaleSizeW(400)
 export default () => {
   const drawer = useRef<DrawerLayoutFixedType>(null)
   const theme = useTheme()
-  // const [width, setWidth] = useState(0)
+  const isHorizontalMode = useHorizontalMode()
 
   useEffect(() => {
     const handleFixDrawer = (id: CommonState['navActiveId']) => {
@@ -29,34 +32,36 @@ export default () => {
       }
     }
 
-    // setWidth(getWindowSise().width * 0.82)
-
     global.state_event.on('navActiveIdUpdated', handleFixDrawer)
     global.app_event.on('changeLoveListVisible', changeVisible)
-
-    // 就放旋转屏幕后的宽度没有更新的问题
-    // const changeEvent = onDimensionChange(({ window }) => {
-    //   setWidth(window.width * 0.82)
-    //   drawer.current?.setNativeProps({
-    //     width: window.width,
-    //   })
-    // })
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleFixDrawer)
       global.app_event.off('changeLoveListVisible', changeVisible)
-    // changeEvent.remove()
     }
   }, [])
 
+  if (isHorizontalMode) {
+    const railBg = theme.isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(15, 23, 42, 0.02)'
+    const borderCol = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.07)'
+    return (
+      <View style={styles.splitContainer}>
+        <View style={[styles.leftRail, { backgroundColor: railBg, borderRightColor: borderCol }]}>
+          <MyList alwaysVisible />
+        </View>
+        <View style={styles.rightContent}>
+          <MusicList />
+        </View>
+      </View>
+    )
+  }
+
   const navigationView = () => <MyList />
-  // console.log('render drawer content')
 
   return (
     <DrawerLayoutFixed
       ref={drawer}
       visibleNavNames={[COMPONENT_IDS.home]}
-      // drawerWidth={width}
       widthPercentage={0.82}
       widthPercentageMax={MAX_WIDTH}
       drawerPosition={settingState.setting['common.drawerLayoutPosition']}
@@ -68,3 +73,20 @@ export default () => {
     </DrawerLayoutFixed>
   )
 }
+
+const styles = createStyle({
+  splitContainer: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  leftRail: {
+    width: '24%',
+    minWidth: 160,
+    maxWidth: 220,
+    borderRightWidth: 1,
+    paddingTop: 6,
+  },
+  rightContent: {
+    flex: 1,
+  },
+})

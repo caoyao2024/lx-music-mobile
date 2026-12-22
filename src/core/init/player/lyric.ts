@@ -1,9 +1,17 @@
+import { AppState, type AppStateStatus } from 'react-native'
 import { init as initLyricPlayer, toggleTranslation, toggleRoma, play, pause, stop, setLyric, setPlaybackRate } from '@/core/lyric'
 import { updateSetting } from '@/core/common'
-import { onDesktopLyricPositionChange, showDesktopLyric, onLyricLinePlay, showRemoteLyric } from '@/core/desktopLyric'
+import { onDesktopLyricPositionChange, showDesktopLyric, onLyricLinePlay, showRemoteLyric, setDesktopLyricVisible } from '@/core/desktopLyric'
 import playerState from '@/store/player/state'
+import settingState from '@/store/setting/state'
 import { updateNowPlayingTitles } from '@/plugins/player/utils'
 import { setLastLyric } from '@/core/player/playInfo'
+
+const syncDesktopLyricVisibility = (appState: AppStateStatus = AppState.currentState) => {
+  if (!settingState.setting['desktopLyric.enable']) return
+  const shouldShow = !settingState.setting['desktopLyric.hideInForeground'] || appState !== 'active'
+  void setDesktopLyricVisible(shouldShow)
+}
 
 const updateRemoteLyric = async(lrc?: string) => {
   setLastLyric(lrc)
@@ -54,6 +62,14 @@ export default async(setting: LX.AppSetting) => {
     }
   })
 
+  AppState.addEventListener('change', state => {
+    syncDesktopLyricVisibility(state)
+  })
+  global.state_event.on('configUpdated', keys => {
+    if (keys.includes('desktopLyric.hideInForeground')) {
+      syncDesktopLyricVisibility(AppState.currentState)
+    }
+  })
 
   global.app_event.on('play', play)
   global.app_event.on('pause', pause)

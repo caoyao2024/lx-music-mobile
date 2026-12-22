@@ -9,8 +9,8 @@ import ListMusicSort, { type ListMusicSortType } from './ListMusicSort'
 import DuplicateMusic, { type DuplicateMusicType } from './DuplicateMusic'
 
 
-export default () => {
-  const [visible, setVisible] = useState(false)
+export default ({ alwaysVisible = false }: { alwaysVisible?: boolean }) => {
+  const [visible, setVisible] = useState(alwaysVisible)
   const listMenuRef = useRef<ListMenuType>(null)
   const listNameEditRef = useRef<ListNameEditType>(null)
   const listMusicSortRef = useRef<ListMusicSortType>(null)
@@ -18,6 +18,10 @@ export default () => {
   const listImportExportRef = useRef<ListImportExportType>(null)
 
   useEffect(() => {
+    if (alwaysVisible) {
+      setVisible(true)
+      return
+    }
     let isInited = false
     const changeVisible = (visibleList: boolean) => {
       if (visibleList && !isInited) {
@@ -32,7 +36,7 @@ export default () => {
     return () => {
       global.app_event.off('changeLoveListVisible', changeVisible)
     }
-  }, [])
+  }, [alwaysVisible])
 
   return (
     visible
@@ -54,7 +58,6 @@ export default () => {
             onSync={info => { handleSync(info) }}
             onSelectLocalFile={(info, position) => listImportExportRef.current?.selectFile(info, position)}
           />
-          {/* <ImportExport actionType={actionType} visible={isShowChoosePath} hide={() => setShowChoosePath(false)} selectedListRef={selectedListRef} /> */}
         </>
       : null
   )

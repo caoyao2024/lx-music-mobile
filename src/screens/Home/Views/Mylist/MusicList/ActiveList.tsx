@@ -1,9 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
-import { TouchableOpacity } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 
-import { Icon } from '@/components/common/Icon'
-import { BorderWidths } from '@/theme'
+import { IonIcon } from '@/components/common/Icon'
 import { useTheme } from '@/store/theme/hook'
+import { useHorizontalMode } from '@/utils/hooks'
 import { useActiveListId, useListFetching } from '@/store/list/hook'
 import listState from '@/store/list/state'
 import { createStyle } from '@/utils/tools'
@@ -24,6 +24,7 @@ export interface ActiveListType {
 
 export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, onScrollToTop }, ref) => {
   const theme = useTheme()
+  const isHorizontalMode = useHorizontalMode()
   const currentListId = useActiveListId()
   const fetching = useListFetching(currentListId)
   const langId = useSettingValue('common.langId')
@@ -49,6 +50,10 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
   }))
 
   const showList = () => {
+    if (isHorizontalMode) {
+      onScrollToTop()
+      return
+    }
     global.app_event.changeLoveListVisible(true)
   }
 
@@ -58,15 +63,25 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
     })
   }, [])
 
+  const dividerCol = theme.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'
+  const btnBg = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.05)'
+
   return (
-    <TouchableOpacity onPress={showList} onLongPress={onScrollToTop} style={{ ...styles.currentList, opacity: visibleBar ? 1 : 0, borderBottomColor: theme['c-border-background'] }}>
-      <Icon style={styles.currentListIcon} color={theme['c-button-font']} name="chevron-right" size={12} />
-      { fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null }
-      <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>{currentListName}</Text>
-      <TouchableOpacity style={styles.currentListBtns} onPress={onShowSearchBar}>
-        <Icon color={theme['c-button-font']} name="search-2" />
+    <View style={[styles.currentList, { opacity: visibleBar ? 1 : 0, borderBottomColor: dividerCol }]}>
+      <TouchableOpacity style={styles.titleArea} activeOpacity={0.7} onPress={showList} onLongPress={onScrollToTop}>
+        {!isHorizontalMode ? (
+          <IonIcon style={styles.currentListIcon} color={theme['c-primary-font']} name="list-outline" size={18} />
+        ) : null}
+        {fetching ? <Loading color={theme['c-primary-font']} style={styles.loading} /> : null}
+        <Text style={styles.currentListText} size={15} numberOfLines={1} color={theme['c-font']}>
+          {currentListName}
+        </Text>
       </TouchableOpacity>
-    </TouchableOpacity>
+      <TouchableOpacity style={[styles.searchBtn, { backgroundColor: btnBg }]} activeOpacity={0.7} onPress={onShowSearchBar}>
+        <IonIcon color={theme['c-font']} name="search-outline" size={16} />
+        <Text style={styles.searchBtnText} size={12} color={theme['c-font-label']}>列表内搜索</Text>
+      </TouchableOpacity>
+    </View>
   )
 })
 
@@ -74,34 +89,38 @@ export default forwardRef<ActiveListType, ActiveListProps>(({ onShowSearchBar, o
 const styles = createStyle({
   currentList: {
     flexDirection: 'row',
-    paddingRight: 2,
-    height: 36,
+    paddingHorizontal: 14,
+    height: 46,
     alignItems: 'center',
-    borderBottomWidth: BorderWidths.normal,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
   },
-  currentListIcon: {
-    paddingLeft: 15,
-    paddingRight: 10,
-    // paddingTop: 10,
-    // paddingBottom: 0,
-  },
-  currentListText: {
+  titleArea: {
     flex: 1,
-    // minWidth: 70,
-    // paddingLeft: 10,
-    paddingRight: 10,
-    // paddingTop: 10,
-    // paddingBottom: 10,
-  },
-  loading: {
-    marginRight: 5,
-  },
-  currentListBtns: {
-    width: 46,
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
     height: '100%',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingRight: 10,
+  },
+  currentListIcon: {
+    marginRight: 8,
+  },
+  currentListText: {
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  loading: {
+    marginRight: 6,
+  },
+  searchBtn: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  searchBtnText: {
+    fontWeight: '500',
   },
 })

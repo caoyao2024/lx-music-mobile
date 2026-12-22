@@ -1,13 +1,14 @@
 package cn.toside.music.mobile;
 
 import com.reactnativenavigation.NavigationActivity;
-import com.facebook.react.ReactActivityDelegate;
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint;
-import com.facebook.react.defaults.DefaultReactActivityDelegate;
+
+import cn.toside.music.mobile.voice.VoiceRegistrar;
 
 public class MainActivity extends NavigationActivity {
 
-
-
-
+  @Override
+  protected void onResume() {
+    super.onResume();
+    VoiceRegistrar.register(this);
+  }
 }

@@ -2,11 +2,18 @@ package cn.toside.music.mobile.utils;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Rect;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
@@ -36,6 +43,9 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   private final ReactApplicationContext reactContext;
 
   private int listenerCount = 0;
+  private volatile double latestLux = -1.0d;
+  private SensorEventListener lightListener;
+  private boolean lightListenerRegistered = false;
 
   UtilsEvent utilsEvent;
 
@@ -380,6 +390,118 @@ public class UtilsModule extends ReactContextBaseJavaModule {
         promise.reject("ERROR", e);
       }
     }).start();
+  }
+
+  private synchronized void ensureLightListener() {
+    if (this.lightListenerRegistered) return;
+    try {
+      SensorManager sensorManager = (SensorManager) this.reactContext.getSystemService(Context.SENSOR_SERVICE);
+      Sensor defaultSensor = sensorManager != null ? sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT) : null;
+      if (sensorManager != null && defaultSensor != null) {
+        this.lightListener = new SensorEventListener() {
+          @Override
+          public void onSensorChanged(SensorEvent event) {
+            if (event != null && event.values != null && event.values.length > 0) {
+              UtilsModule.this.latestLux = event.values[0];
+            }
+          }
+
+          @Override
+          public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+        };
+        sensorManager.registerListener(this.lightListener, defaultSensor, SensorManager.SENSOR_DELAY_UI);
+        this.lightListenerRegistered = true;
+      }
+    } catch (Throwable e) {
+      Log.w("UtilsModule", "register light sensor failed: " + e.getMessage());
+    }
+  }
+
+  @ReactMethod
+  public void getAmbientLightLux(Promise promise) {
+    ensureLightListener();
+    promise.resolve(this.latestLux);
+  }
+
+  @ReactMethod
+  public void getLowBeamState(Promise promise) {
+    WritableMap result = Arguments.createMap();
+    result.putString("state", "unknown");
+    result.putInt("raw", Integer.MIN_VALUE);
+    result.putBoolean("available", false);
+    try {
+      Class<?> cls = Class.forName("android.hardware.bydauto.light.BYDAutoLightDevice");
+      Object device = cls.getMethod("getInstance", Context.class).invoke(null, this.reactContext.getApplicationContext());
+      if (device != null) {
+        Object status = device.getClass().getMethod("getLightStatus", Integer.TYPE).invoke(device, 2);
+        if (status instanceof Integer) {
+          int raw = (Integer) status;
+          result.putInt("raw", raw);
+          result.putBoolean("available", true);
+          if (raw == 1) {
+            result.putString("state", "on");
+          } else if (raw == 0) {
+            result.putString("state", "off");
+          }
+        }
+      }
+    } catch (Throwable e) {
+      Log.d("UtilsModule", "read low beam unavailable: " + e.getClass().getSimpleName());
+    }
+    promise.resolve(result);
+  }
+
+  private static String schemeOf(int uiModeMask) {
+    if (uiModeMask == Configuration.UI_MODE_NIGHT_YES) return "dark";
+    if (uiModeMask == Configuration.UI_MODE_NIGHT_NO) return "light";
+    return "unknown";
+  }
+
+  @ReactMethod
+  public void getSystemColorScheme(Promise promise) {
+    int sysMask = Resources.getSystem().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+    int appMask = this.reactContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+    Activity currentActivity = this.reactContext.getCurrentActivity();
+    int actMask = currentActivity != null
+      ? currentActivity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK
+      : appMask;
+    int nightMode = -1;
+    try {
+      UiModeManager uiModeManager = (UiModeManager) this.reactContext.getSystemService(Context.UI_MODE_SERVICE);
+      if (uiModeManager != null) {
+        nightMode = uiModeManager.getNightMode();
+      }
+    } catch (Throwable ignored) {}
+
+    WritableMap map = Arguments.createMap();
+    map.putString("system", schemeOf(sysMask));
+    map.putString("app", schemeOf(appMask));
+    map.putString("activity", schemeOf(actMask));
+    map.putInt("nightMode", nightMode);
+    promise.resolve(map);
+  }
+
+  @ReactMethod
+  public void isBydCarSettingsPresent(Promise promise) {
+    promise.resolve(BydSettingsUtil.isBydCarSettingsPresent(this.reactContext.getApplicationContext()));
+  }
+
+  @ReactMethod
+  public void openBydSettingsPage(String target, Promise promise) {
+    Context ctx = this.reactContext.getApplicationContext();
+    boolean ok;
+    if ("overlay".equals(target)) {
+      ok = BydSettingsUtil.openOverlayPermission(ctx);
+    } else if ("notification".equals(target)) {
+      ok = BydSettingsUtil.openNotificationSettings(ctx);
+    } else if ("battery".equals(target)) {
+      ok = BydSettingsUtil.openBatteryOptimizationSettings(ctx);
+    } else if ("storage".equals(target)) {
+      ok = BydSettingsUtil.openStorageSettings(ctx);
+    } else {
+      ok = BydSettingsUtil.openAppDetails(ctx);
+    }
+    promise.resolve(ok);
   }
 }
 

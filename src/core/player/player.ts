@@ -20,6 +20,7 @@ import {
   removeTempPlayList,
 } from '@/core/player/tempPlayList'
 import { getMusicUrl, getPicPath, getLyricInfo } from '@/core/music'
+import { formatQualityLabel } from '@/core/music/quality'
 import { requestMsg } from '@/utils/message'
 import { getRandom } from '@/utils/common'
 import { filterList } from './utils'
@@ -101,14 +102,21 @@ const getMusicPlayUrl = async(musicInfo: LX.Music.MusicInfo | LX.Download.ListIt
   // const type = getPlayType(settingState.setting['player.isPlayHighQuality'], musicInfo)
   let toggleMusicInfo = ('progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo).meta.toggleMusicInfo
 
+  const handleQuality = (quality: string, size?: string | null) => {
+    if (global.lx.isPlayedStop || diffCurrentMusicInfo(musicInfo)) return
+    setMusicInfo({ quality: formatQualityLabel(quality, size) })
+  }
+
   return (toggleMusicInfo ? getMusicUrl({
     musicInfo: toggleMusicInfo,
     isRefresh,
     allowToggleSource: false,
+    onQuality: handleQuality,
   }) : Promise.reject(new Error('not found'))).catch(async() => {
     return getMusicUrl({
       musicInfo,
       isRefresh,
+      onQuality: handleQuality,
       onToggleSource(mInfo) {
         if (diffCurrentMusicInfo(musicInfo)) return
         setStatusText(global.i18n.t('toggle_source_try'))
@@ -151,6 +159,40 @@ export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
       clearLoadTimeout()
     }
   })
+}
+
+export const switchCurrentPlayQuality = async(quality: LX.Quality): Promise<{ ok: boolean, resolvedLabel?: string }> => {
+  const musicInfo = playerState.playMusicInfo.musicInfo
+  if (!musicInfo) return { ok: false }
+  const rawMusic = 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
+  if (rawMusic.source === 'local') return { ok: false }
+
+  const targetMusic = rawMusic.meta.toggleMusicInfo ?? rawMusic
+  const startId = musicInfo.id
+  let resolvedLabel = formatQualityLabel(quality, targetMusic.meta._qualitys?.[quality]?.size)
+  setStatusText(`正在切换至 ${resolvedLabel}...`)
+  try {
+    const url = await getMusicUrl({
+      musicInfo: targetMusic,
+      quality,
+      isRefresh: true,
+      allowToggleSource: false,
+      onQuality(q, size) {
+        resolvedLabel = formatQualityLabel(q, size)
+      },
+    })
+    if (!url || playerState.playMusicInfo.musicInfo?.id !== startId) {
+      return { ok: false }
+    }
+    setMusicInfo({ quality: resolvedLabel })
+    setResource(musicInfo, url, playerState.progress.nowPlayTime)
+    setStatusText('')
+    return { ok: true, resolvedLabel }
+  } catch (err) {
+    console.log('switchCurrentPlayQuality failed:', err)
+    setStatusText('')
+    return { ok: false }
+  }
 }
 
 // 恢复上次播放的状态

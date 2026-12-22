@@ -3,12 +3,14 @@ import { View, Platform, TouchableOpacity } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { type ListInfoItem } from '@/store/songlist/state'
 import Text from '@/components/common/Text'
+import { IonIcon } from '@/components/common/Icon'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useTheme } from '@/store/theme/hook'
 import Image from '@/components/common/Image'
 
-const gap = scaleSizeW(15)
+const gap = scaleSizeW(16)
+
 export default memo(({ item, index, width, showSource, onPress }: {
   item: ListInfoItem
   index: number
@@ -21,64 +23,91 @@ export default memo(({ item, index, width, showSource, onPress }: {
   const handlePress = () => {
     onPress(item, index)
   }
+
+  const cardBorder = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)'
+
   return (
     item.source
       ? (
-          <View style={{ ...styles.listItem, width: itemWidth }}>
-            <View style={{ ...styles.listItemImg, backgroundColor: theme['c-content-background'] }}>
-              <TouchableOpacity activeOpacity={0.5} onPress={handlePress}>
-                <Image url={item.img} nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${item.id}`} style={{ width: itemWidth, height: itemWidth, borderRadius: 4 }} />
-                { showSource ? <Text style={styles.sourceLabel} size={9} color="#fff" >{item.source}</Text> : null }
-              </TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.75} onPress={handlePress} style={[styles.listItem, { width: itemWidth }]}>
+            <View style={[styles.listItemImg, { backgroundColor: theme['c-content-background'], borderColor: cardBorder }]}>
+              <Image
+                url={item.img}
+                nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${item.id}`}
+                style={{ width: itemWidth, height: itemWidth, borderRadius: 14 }}
+              />
+              {showSource ? (
+                <View style={styles.sourceBadge}>
+                  <Text style={styles.badgeText} size={10} color="#FFFFFF">{item.source.toUpperCase()}</Text>
+                </View>
+              ) : null}
+              {item.play_count ? (
+                <View style={styles.playCountBadge}>
+                  <IonIcon name="headset-outline" size={11} color="#FFFFFF" style={styles.playCountIcon} />
+                  <Text style={styles.badgeText} size={10} color="#FFFFFF">{item.play_count}</Text>
+                </View>
+              ) : null}
             </View>
-            <TouchableOpacity activeOpacity={0.5} onPress={handlePress}>
-              <Text style={styles.listItemTitle} numberOfLines={ 2 }>{item.name}</Text>
-            </TouchableOpacity>
-            {/* <Text>{JSON.stringify(item)}</Text> */}
-          </View>
+            <Text style={styles.listItemTitle} size={13} color={theme['c-font']} numberOfLines={2}>
+              {item.name}
+            </Text>
+          </TouchableOpacity>
         )
-      : <View style={{ ...styles.listItem, width: itemWidth }} />
+      : <View style={[styles.listItem, { width: itemWidth }]} />
   )
 })
 
 const styles = createStyle({
   listItem: {
-    // width: 90,
-    margin: 10,
+    margin: 8,
   },
   listItemImg: {
-    // backgroundColor: '#eee',
-    borderRadius: 4,
-    marginBottom: 5,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 8,
     overflow: 'hidden',
     ...Platform.select({
       ios: {
         shadowColor: '#000',
-        shadowOffset: {
-          width: 0,
-          height: 1,
-        },
-        shadowOpacity: 0.20,
-        shadowRadius: 1.41,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.18,
+        shadowRadius: 6,
       },
       android: {
-        elevation: 2,
+        elevation: 4,
       },
     }),
   },
-  sourceLabel: {
-    paddingLeft: 4,
-    paddingBottom: 2,
-    paddingRight: 4,
+  sourceBadge: {
     position: 'absolute',
-    top: 0,
-    right: 0,
-    borderBottomLeftRadius: 3,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    top: 8,
+    right: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+  },
+  playCountBadge: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+  },
+  playCountIcon: {
+    marginRight: 3,
+  },
+  badgeText: {
+    fontWeight: '600',
   },
   listItemTitle: {
-    fontSize: 12,
-    // overflow: 'hidden',
-    marginBottom: 5,
+    fontWeight: '500',
+    lineHeight: 18,
+    marginBottom: 4,
+    paddingHorizontal: 2,
   },
 })

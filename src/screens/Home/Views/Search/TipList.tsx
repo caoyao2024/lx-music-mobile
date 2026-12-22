@@ -12,8 +12,9 @@ import { debounce } from '@/utils'
 export const ITEM_HEIGHT = scaleSizeH(36)
 
 export const debounceTipSearch = debounce((keyword: string, source: SearchState['temp_source'], callback: (list: string[]) => void) => {
-  // console.log(reslutList)
-  void musicSdk[source].tipSearch.search(keyword).then(callback)
+  const tipSearch = (musicSdk as any)[source]?.tipSearch ?? musicSdk.kw.tipSearch
+  if (!tipSearch) return
+  void tipSearch.search(keyword).then(callback).catch(() => {})
 }, 200)
 
 

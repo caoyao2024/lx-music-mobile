@@ -130,13 +130,6 @@ export const clearMusicUrl = async(musicInfo: SelectInfo['musicInfo']) => {
 
 
 export const handleDislikeMusic = async(musicInfo: SelectInfo['musicInfo']) => {
-  const confirm = await confirmDialog({
-    message: musicInfo.singer ? global.i18n.t('lists_dislike_music_singer_tip', { name: musicInfo.name, singer: musicInfo.singer }) : global.i18n.t('lists_dislike_music_tip', { name: musicInfo.name }),
-    cancelButtonText: global.i18n.t('cancel_button_text_2'),
-    confirmButtonText: global.i18n.t('confirm_button_text'),
-    bgClose: false,
-  })
-  if (!confirm) return
   await addDislikeInfo([{ name: musicInfo.name, singer: musicInfo.singer }])
   toast(global.i18n.t('lists_dislike_music_add_tip'))
   if (hasDislike(playerState.playMusicInfo.musicInfo)) {
@@ -156,11 +149,6 @@ export const handleToggleSource = async(listId: string, musicInfo: LX.Music.Musi
   const index = list.findIndex(m => m.id == id)
   const removeIds = [oldId]
   if (index > -1) {
-    if (!await confirmDialog({
-      message: global.i18n.t('music_toggle__duplicate_tip'),
-      cancelButtonText: global.i18n.t('dialog_cancel'),
-      confirmButtonText: global.i18n.t('dialog_confirm'),
-    })) return false
     removeIds.push(id)
   }
   void removeListMusics(listId, removeIds).then(async() => {

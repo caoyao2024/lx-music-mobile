@@ -1,18 +1,14 @@
 import { useRef, forwardRef, useImperativeHandle } from 'react'
-// import { Icon } from '@/components/common/Icon'
-import Button from '@/components/common/Button'
-// import { navigations } from '@/navigation'
+import { TouchableOpacity } from 'react-native'
 import Modal, { type ModalType } from './Modal'
 import { type Source } from '@/store/songlist/state'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
+import { IonIcon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
-
-// export interface OpenListProps {
-//   onTagChange: (name: string, id: string) => void
-// }
 
 export interface OpenListType {
   setInfo: (source: Source) => void
@@ -20,8 +16,9 @@ export interface OpenListType {
 
 export default forwardRef<OpenListType, {}>((props, ref) => {
   const t = useI18n()
+  const theme = useTheme()
   const modalRef = useRef<ModalType>(null)
-  const songlistInfoRef = useRef<{ source: Source }>({ source: 'kw' })
+  const songlistInfoRef = useRef<{ source: Source }>({ source: 'kg' })
 
   useImperativeHandle(ref, () => ({
     setInfo(source) {
@@ -30,7 +27,6 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
   }))
 
   const handleOpenSonglist = (id: string) => {
-    // console.log(id, songlistInfoRef.current.source)
     navigations.pushSonglistDetailScreen(commonState.componentIds.home!, {
       play_count: undefined,
       id,
@@ -42,16 +38,18 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
     })
   }
 
-  // const handleSourceChange: ModalProps['onSourceChange'] = (source) => {
-  //   songlistInfoRef.current.source = source
-  // }
-
+  const pillBg = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'
 
   return (
     <>
-      <Button style={styles.button} onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}>
-        <Text>{t('songlist_open')}</Text>
-      </Button>
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: pillBg }]}
+        activeOpacity={0.7}
+        onPress={() => modalRef.current?.show(songlistInfoRef.current.source)}
+      >
+        <IonIcon name="link-outline" size={15} color={theme['c-font-label']} style={styles.icon} />
+        <Text size={13} color={theme['c-font']}>{t('songlist_open')}</Text>
+      </TouchableOpacity>
       <Modal ref={modalRef} onOpenId={handleOpenSonglist} />
     </>
   )
@@ -59,10 +57,14 @@ export default forwardRef<OpenListType, {}>((props, ref) => {
 
 const styles = createStyle({
   button: {
-    // backgroundColor: '#ccc',
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingLeft: 12,
-    paddingRight: 12,
+  },
+  icon: {
+    marginRight: 5,
   },
 })

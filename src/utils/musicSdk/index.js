@@ -12,12 +12,12 @@ import { versionChars } from './versionChars'
 const sources = {
   sources: [
     {
-      name: '酷我音乐',
-      id: 'kw',
-    },
-    {
       name: '酷狗音乐',
       id: 'kg',
+    },
+    {
+      name: '酷我音乐',
+      id: 'kw',
     },
     {
       name: 'QQ音乐',

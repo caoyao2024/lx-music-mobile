@@ -35,15 +35,17 @@ public final class LyricSwitchView extends TextSwitcher {
     this.isShowAnima = isShowAnima;
     this.isSingleLine = isSingleLine;
 
+    float density = context.getResources().getDisplayMetrics().density;
+    int padH = Math.round(12f * density);
+    int padV = Math.round(8f * density);
+    float lineGap = 4f * density;
+
     if (isSingleLine) {
       viewArray = new ArrayList<>(2);
       textView = new LyricTextView(context);
       textView2 = new LyricTextView(context);
       viewArray.add(textView);
       viewArray.add(textView2);
-//      for (TextView v : viewArray) {
-//        v.setShadowLayer(0.1f, 0, 0, Color.BLACK);
-//      }
     } else {
       viewArray = new ArrayList<>(2);
       textView = new TextView(context);
@@ -51,13 +53,19 @@ public final class LyricSwitchView extends TextSwitcher {
       viewArray.add(textView);
       viewArray.add(textView2);
       for (TextView v : viewArray) {
-//        v.setShadowLayer(0.2f, 0, 0, Color.BLACK);
         v.setEllipsize(TextUtils.TruncateAt.END);
+        v.setLineSpacing(lineGap, 1.0f);
       }
     }
+    for (TextView v : viewArray) {
+      v.setPadding(padH, padV, padH, padV);
+      v.setIncludeFontPadding(false);
+    }
     setAnima();
-    this.addView(textView);
-    this.addView(textView2);
+    LayoutParams lp1 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+    LayoutParams lp2 = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+    this.addView(textView, lp1);
+    this.addView(textView2, lp2);
   }
 
   @Nullable
@@ -180,6 +188,10 @@ public final class LyricSwitchView extends TextSwitcher {
 
   public void setTypeface(Typeface typeface) {
     for (TextView v : viewArray) v.setTypeface(typeface);
+  }
+
+  public void setLineSpacingPx(float px) {
+    for (TextView v : viewArray) v.setLineSpacing(px, 1.0f);
   }
 
   public void setSingleLine(boolean bool) {

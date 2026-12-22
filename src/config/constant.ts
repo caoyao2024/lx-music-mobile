@@ -1,5 +1,5 @@
 export const HEADER_HEIGHT = 42
-export const LIST_ITEM_HEIGHT = 54
+export const LIST_ITEM_HEIGHT = 62
 export const LIST_SCROLL_POSITION_KEY = '__LIST_SCROLL_POSITION_KEY__'
 
 export const SPLIT_CHAR = {
@@ -95,7 +95,7 @@ export const storageDataPrefixOld = {
   notificationTipEnable: '@notification_tip_enable',
 } as const
 
-export const APP_PROVIDER_NAME = 'cn.toside.music.mobile.provider'
+export const APP_PROVIDER_NAME = 'com.netease.cloudmusic.iot.provider'
 
 
 export const NAV_MENUS = [
@@ -130,20 +130,20 @@ export const MUSIC_TOGGLE_MODE_LIST = [
 
 export const DEFAULT_SETTING = {
   leaderboard: {
-    source: 'kw' as LX.OnlineSource,
-    boardId: 'kw__16',
+    source: 'kg' as LX.OnlineSource,
+    boardId: 'kg__8888',
   },
 
   songList: {
-    source: 'kw' as LX.OnlineSource,
-    sortId: 'new',
+    source: 'kg' as LX.OnlineSource,
+    sortId: '5',
     tagName: '',
     tagId: '',
   },
 
   search: {
-    temp_source: 'kw' as LX.OnlineSource,
-    source: 'all' as LX.OnlineSource | 'all',
+    temp_source: 'kg' as LX.OnlineSource,
+    source: 'kg' as LX.OnlineSource | 'all',
     type: 'music' as 'music' | 'songlist',
   },
 

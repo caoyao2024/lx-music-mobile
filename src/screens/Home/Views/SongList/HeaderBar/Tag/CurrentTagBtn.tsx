@@ -1,6 +1,8 @@
-import Button from '@/components/common/Button'
+import { TouchableOpacity } from 'react-native'
 import Text from '@/components/common/Text'
+import { IonIcon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import { forwardRef, useImperativeHandle, useState } from 'react'
 
@@ -15,6 +17,7 @@ export interface CurrentTagBtnType {
 
 export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }, ref) => {
   const t = useI18n()
+  const theme = useTheme()
   const [name, setName] = useState('')
 
   useImperativeHandle(ref, () => ({
@@ -24,26 +27,27 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
     },
   }))
 
+  const pillBg = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'
+
   return (
-    <Button style={styles.btn} onPress={onShowList}>
-      <Text style={styles.sourceMenu}>{name}</Text>
-    </Button>
+    <TouchableOpacity style={[styles.btn, { backgroundColor: pillBg }]} activeOpacity={0.7} onPress={onShowList}>
+      <IonIcon name="pricetag-outline" size={14} color={theme['c-font-label']} style={styles.icon} />
+      <Text size={13} color={theme['c-font']}>{name}</Text>
+    </TouchableOpacity>
   )
 })
 
 
 const styles = createStyle({
   btn: {
-    paddingLeft: 15,
-    paddingRight: 15,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  sourceMenu: {
-    // height: 38,
-    // lineHeight: 38,
-    textAlign: 'center',
-    // minWidth: 70,
-    // paddingTop: 10,
-    // paddingBottom: 10,
+  icon: {
+    marginRight: 5,
   },
 })

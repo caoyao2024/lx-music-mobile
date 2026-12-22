@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 
@@ -7,6 +8,7 @@ import { toast } from '@/utils/tools'
 import { useI18n } from '@/lang'
 import { checkDesktopLyricOverlayPermission, hideDesktopLyric, openDesktopLyricOverlayPermissionActivity, showDesktopLyric } from '@/core/desktopLyric'
 import { updateSetting } from '@/core/common'
+import settingState from '@/store/setting/state'
 
 export interface DesktopLyricEnableType {
   setEnabled: (enabled: boolean) => void
@@ -38,13 +40,15 @@ export default forwardRef<DesktopLyricEnableType, {}>((props, ref) => {
       try {
         await checkDesktopLyricOverlayPermission()
         await showDesktopLyric()
+        if (settingState.setting['desktopLyric.hideInForeground'] && AppState.currentState === 'active') {
+          toast('桌面歌词已开启，切换至桌面或其他应用时自动显示', 'long')
+        }
       } catch (err) {
         console.log(err)
         handleShowModal()
-        // return false
+        return
       }
     } else await hideDesktopLyric()
-    // return true
     updateSetting({ 'desktopLyric.enable': isEnable })
   }
 

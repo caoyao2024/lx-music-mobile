@@ -1,10 +1,11 @@
 import { type InitParams, onScriptAction, sendAction, type ResponseParams, type UpdateInfoParams, type RequestParams } from '@/utils/nativeModules/userApi'
 import { log, setUserApiList, setUserApiStatus } from '@/core/userApi'
+import { isSuppressingUserApiAlert } from '@/core/autoSwitchSource'
 import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
 import { fetchData } from './request'
 import { getUserApiList } from '@/utils/data'
-import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
+import { tipDialog, toast } from '@/utils/tools'
 
 
 export default async(setting: LX.AppSetting) => {
@@ -179,7 +180,7 @@ export default async(setting: LX.AppSetting) => {
         global.state_event.apiSourceUpdated(settingState.setting['common.apiSource'])
       }
     } else {
-      if (errorMessage) {
+      if (errorMessage && !isSuppressingUserApiAlert()) {
         void tipDialog({
           message: `${global.i18n.t('user_api__init_failed_alert', { name: info.name })}\n${errorMessage}`,
           // selection: true,
@@ -189,27 +190,9 @@ export default async(setting: LX.AppSetting) => {
     }
     if (!global.lx.apiInitPromise[1]) global.lx.apiInitPromise[2](status)
   }
-  const showUpdateAlert = ({ name, log, updateUrl }: UpdateInfoParams) => {
-    if (updateUrl) {
-      void confirmDialog({
-        message: `${global.i18n.t('user_api_update_alert', { name })}\n${log}`,
-        // selection: true,
-        // showCancel: true,
-        confirmButtonText: global.i18n.t('user_api_update_alert_open_url'),
-        cancelButtonText: global.i18n.t('close'),
-      }).then(confirm => {
-        if (!confirm) return
-        setTimeout(() => {
-          void openUrl(updateUrl)
-        }, 300)
-      })
-    } else {
-      void tipDialog({
-        message: `${global.i18n.t('user_api_update_alert', { name })}\n${log}`,
-        // selection: true,
-        btnText: global.i18n.t('ok'),
-      })
-    }
+  const showUpdateAlert = ({ name, log }: UpdateInfoParams) => {
+    const msg = log ? `${name} 有新版本：${log.split('\n')[0]}` : `${name} 有可用更新`
+    toast(msg)
   }
 
   onScriptAction((event) => {

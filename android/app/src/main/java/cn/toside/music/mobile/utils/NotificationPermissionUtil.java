@@ -49,39 +49,8 @@ public class NotificationPermissionUtil {
     }
   }
 
-  /** 安全地打开通知设置页 */
+  /** 安全地打开通知设置页（兼容比亚迪 com.byd.carsettings） */
   public static boolean openNotificationPermissionActivity(Context context) {
-    String packageName = context.getPackageName();
-    Intent intent = new Intent();
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      // Android 8.0 及以上
-      intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-      intent.putExtra("android.provider.extra.APP_PACKAGE", packageName);
-    } else {
-      // Android 5.1 - 7.1
-      intent.setAction("android.settings.APP_NOTIFICATION_SETTINGS");
-      intent.putExtra("app_package", packageName);
-      intent.putExtra("app_uid", context.getApplicationInfo().uid);
-    }
-
-    // 加上 NEW_TASK 标志，确保从非 Activity Context 启动不会崩溃
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-    // 检查系统是否支持该 Intent（防止某些 ROM 无响应导致卡死）
-    PackageManager pm = context.getPackageManager();
-    List<ResolveInfo> infos = pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
-    if (infos.isEmpty()) {
-      Log.w("NotificationUtil", "No activity found to handle notification settings intent");
-      return false;
-    }
-
-    try {
-      context.startActivity(intent);
-      return true;
-    } catch (Exception e) {
-      Log.e("NotificationUtil", "Failed to start notification settings", e);
-      return false;
-    }
+    return BydSettingsUtil.openNotificationSettings(context);
   }
 }

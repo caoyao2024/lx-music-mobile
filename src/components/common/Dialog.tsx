@@ -1,15 +1,13 @@
 import { useImperativeHandle, forwardRef, useMemo, useRef } from 'react'
-import { View, TouchableHighlight } from 'react-native'
+import { View, TouchableOpacity } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
-import { Icon } from '@/components/common/Icon'
+import { IonIcon } from '@/components/common/Icon'
 import { useKeyboard } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-import { scaleSizeH } from '@/utils/pixelRatio'
 
-const HEADER_HEIGHT = 20
 const styles = createStyle({
   centeredView: {
     flex: 1,
@@ -17,40 +15,34 @@ const styles = createStyle({
     alignItems: 'center',
   },
   modalView: {
-    maxWidth: '90%',
-    minWidth: '60%',
-    maxHeight: '78%',
-    // backgroundColor: 'white',
-    borderRadius: 4,
-    // shadowColor: '#000',
-    // shadowOffset: {
-    //   width: 0,
-    //   height: 2,
-    // },
-    // shadowOpacity: 0.25,
-    // shadowRadius: 4,
-    elevation: 3,
+    maxWidth: '88%',
+    minWidth: '54%',
+    maxHeight: '82%',
+    borderRadius: 20,
+    borderWidth: 1,
+    overflow: 'hidden',
+    elevation: 10,
   },
   header: {
     flexGrow: 0,
     flexShrink: 0,
     flexDirection: 'row',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    height: HEADER_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 20,
+    paddingRight: 12,
+    height: 50,
+    borderBottomWidth: 1,
   },
   title: {
-    paddingLeft: 5,
-    paddingRight: 25,
-    lineHeight: HEADER_HEIGHT,
+    flex: 1,
+    fontWeight: '700',
+    paddingRight: 12,
   },
   closeBtn: {
-    position: 'absolute',
-    right: 0,
-    borderTopRightRadius: 4,
-    flexGrow: 0,
-    flexShrink: 0,
-    height: HEADER_HEIGHT,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -89,22 +81,45 @@ export default forwardRef<DialogType, DialogProps>(({
     },
   }))
 
+  const closeBtnBg = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'
+  const dialogBg = theme.isDark ? '#1A1E26' : '#FFFFFF'
+  const borderCol = theme.isDark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(15, 23, 42, 0.08)'
+  const dividerCol = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.06)'
+
   const closeBtnComponent = useMemo(() => {
     return closeBtn
-      ? <TouchableHighlight style={{ ...styles.closeBtn, width: scaleSizeH(HEADER_HEIGHT) }} underlayColor={theme['c-primary-dark-200-alpha-600']} onPress={() => modalRef.current?.setVisible(false)}>
-          <Icon name="close" color={theme['c-primary-dark-500-alpha-500']} size={10} />
-        </TouchableHighlight>
+      ? (
+          <TouchableOpacity
+            style={[styles.closeBtn, { backgroundColor: closeBtnBg }]}
+            activeOpacity={0.7}
+            onPress={() => modalRef.current?.setVisible(false)}
+          >
+            <IonIcon name="close" color={theme['c-font']} size={18} />
+          </TouchableOpacity>
+        )
       : null
-  }, [closeBtn, theme])
+  }, [closeBtn, closeBtnBg, theme])
 
   return (
-    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(50,50,50,.3)" ref={modalRef}>
-      <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }}>
-        <View style={{ ...styles.modalView, height, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
-          <View style={{ ...styles.header, backgroundColor: theme['c-primary-light-100-alpha-100'] }}>
-            <Text style={styles.title} size={13} color={theme['c-primary-light-1000']} numberOfLines={1}>{title}</Text>
-            {closeBtnComponent}
-          </View>
+    <Modal onHide={onHide} keyHide={keyHide} bgHide={bgHide} bgColor="rgba(0,0,0,0.48)" ref={modalRef}>
+      <View style={[styles.centeredView, { paddingBottom: keyboardShown ? keyboardHeight : 0 }]}>
+        <View
+          style={[
+            styles.modalView,
+            {
+              height,
+              backgroundColor: dialogBg,
+              borderColor: borderCol,
+            },
+          ]}
+          onStartShouldSetResponder={() => true}
+        >
+          {(title || closeBtn) ? (
+            <View style={[styles.header, { borderBottomColor: dividerCol }]}>
+              <Text style={styles.title} size={16} color={theme['c-font']} numberOfLines={1}>{title}</Text>
+              {closeBtnComponent}
+            </View>
+          ) : null}
           {children}
         </View>
       </View>

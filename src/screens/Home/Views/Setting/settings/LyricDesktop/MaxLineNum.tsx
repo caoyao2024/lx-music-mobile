@@ -19,15 +19,20 @@ export default memo(() => {
   const [sliderSize, setSliderSize] = useState(maxLineNum)
   const [isSliding, setSliding] = useState(false)
   const handleSlidingStart = useCallback<NonNullable<SliderProps['onSlidingStart']>>(() => {
+    setSliderSize(maxLineNum)
     setSliding(true)
-  }, [])
+  }, [maxLineNum])
   const handleValueChange = useCallback<NonNullable<SliderProps['onValueChange']>>(value => {
-    setSliderSize(value)
+    setSliderSize(Math.round(value))
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
-    if (maxLineNum == value) return
-    void setDesktopLyricMaxLineNum(value).then(() => {
-      updateSetting({ 'desktopLyric.maxLineNum': value })
+    const rounded = Math.round(value)
+    if (maxLineNum == rounded) {
+      setSliding(false)
+      return
+    }
+    void setDesktopLyricMaxLineNum(rounded).then(() => {
+      updateSetting({ 'desktopLyric.maxLineNum': rounded })
     }).finally(() => {
       setSliding(false)
     })

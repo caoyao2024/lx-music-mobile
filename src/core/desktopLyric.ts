@@ -1,3 +1,4 @@
+import { AppState } from 'react-native'
 import {
   hideDesktopLyricView,
   showDesktopLyricView,
@@ -18,6 +19,15 @@ import {
   setMaxLineNum,
   setWidth,
   setLyricTextPosition,
+  setParticleEffect,
+  setParticleColorMode,
+  setParticleStyle,
+  setParticleDensity,
+  setParticleSpeed,
+  setLineSpacing,
+  setFontFamily,
+  setBgAlpha,
+  setOverlayVisible,
   checkOverlayPermission,
   openOverlayPermissionActivity,
   onPositionChange,
@@ -32,14 +42,24 @@ export {
 
 export const showDesktopLyric = async() => {
   const setting = settingState.setting
+  const visible = !setting['desktopLyric.hideInForeground'] || AppState.currentState !== 'active'
   await showDesktopLyricView({
     isShowToggleAnima: setting['desktopLyric.showToggleAnima'],
     isSingleLine: setting['desktopLyric.isSingleLine'],
+    isParticleEffect: setting['desktopLyric.particleEffect'],
+    particleColorMode: setting['desktopLyric.particleColorMode'],
+    particleStyle: setting['desktopLyric.particleStyle'],
+    particleDensity: setting['desktopLyric.particleDensity'],
+    particleSpeed: setting['desktopLyric.particleSpeed'],
+    fontFamily: setting['desktopLyric.style.fontFamily'],
+    lineSpacing: setting['desktopLyric.style.lineSpacing'],
+    visible,
     isLock: setting['desktopLyric.isLock'],
     unplayColor: setting['desktopLyric.style.lyricUnplayColor'],
     playedColor: setting['desktopLyric.style.lyricPlayedColor'],
     shadowColor: setting['desktopLyric.style.lyricShadowColor'],
     opacity: setting['desktopLyric.style.opacity'],
+    bgOpacity: setting['desktopLyric.style.bgOpacity'],
     textSize: setting['desktopLyric.style.fontSize'],
     width: setting['desktopLyric.width'],
     maxLineNum: setting['desktopLyric.maxLineNum'],
@@ -81,7 +101,10 @@ export const setDesktopLyricColor = async(unplayColor: string | null, playedColo
   )
 }
 export const setDesktopLyricAlpha = setAlpha
+export const setDesktopLyricBgAlpha = setBgAlpha
 export const setDesktopLyricTextSize = setTextSize
+export const setDesktopLyricLineSpacing = setLineSpacing
+export const setDesktopLyricFontFamily = setFontFamily
 export const setShowDesktopLyricToggleAnima = setShowToggleAnima
 export const setDesktopLyricSingleLine = setSingleLine
 export const setDesktopLyricPosition = setPosition
@@ -90,6 +113,12 @@ export const setDesktopLyricWidth = setWidth
 export const setDesktopLyricTextPosition = async(x: LX.AppSetting['desktopLyric.textPosition.x'] | null, y: LX.AppSetting['desktopLyric.textPosition.y'] | null) => {
   return setLyricTextPosition(x ?? settingState.setting['desktopLyric.textPosition.x'], y ?? settingState.setting['desktopLyric.textPosition.y'])
 }
+export const setDesktopLyricParticleEffect = setParticleEffect
+export const setDesktopLyricParticleColorMode = setParticleColorMode
+export const setDesktopLyricParticleStyle = setParticleStyle
+export const setDesktopLyricParticleDensity = setParticleDensity
+export const setDesktopLyricParticleSpeed = setParticleSpeed
+export const setDesktopLyricVisible = setOverlayVisible
 export const checkDesktopLyricOverlayPermission = checkOverlayPermission
 export const openDesktopLyricOverlayPermissionActivity = openOverlayPermissionActivity
 export const onDesktopLyricPositionChange = onPositionChange

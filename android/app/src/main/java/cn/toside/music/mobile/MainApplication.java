@@ -1,5 +1,10 @@
 package cn.toside.music.mobile;
 
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Handler;
+import android.os.Looper;
+
 import com.facebook.react.PackageList;
 import com.facebook.react.flipper.ReactNativeFlipper;
 import com.reactnativenavigation.NavigationApplication;
@@ -14,6 +19,9 @@ import cn.toside.music.mobile.crypto.CryptoPackage;
 import cn.toside.music.mobile.lyric.LyricPackage;
 import cn.toside.music.mobile.userApi.UserApiPackage;
 import cn.toside.music.mobile.utils.UtilsPackage;
+import cn.toside.music.mobile.voice.VoicePackage;
+import cn.toside.music.mobile.voice.VoiceRegistrar;
+import cn.toside.music.mobile.voice.VoiceWakeReceiver;
 
 public class MainApplication extends NavigationApplication {
 
@@ -35,6 +43,7 @@ public class MainApplication extends NavigationApplication {
           packages.add(new UtilsPackage());
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
+          packages.add(new VoicePackage());
           return packages;
         }
 
@@ -62,6 +71,23 @@ public class MainApplication extends NavigationApplication {
   @Override
   public void onCreate() {
     super.onCreate();
+
+    // 若用户已在设置中开启小迪语音对接，则启动时、亮屏/解锁时及每 5 分钟注册一次（默认关闭时均为 no-op）
+    VoiceRegistrar.register(this);
+    try {
+      IntentFilter wakeFilter = new IntentFilter();
+      wakeFilter.addAction(Intent.ACTION_SCREEN_ON);
+      wakeFilter.addAction(Intent.ACTION_USER_PRESENT);
+      registerReceiver(new VoiceWakeReceiver(), wakeFilter);
+    } catch (Throwable ignored) {}
+    final Handler handler = new Handler(Looper.getMainLooper());
+    handler.postDelayed(new Runnable() {
+      @Override
+      public void run() {
+        VoiceRegistrar.register(MainApplication.this);
+        handler.postDelayed(this, 300000L);
+      }
+    }, 300000L);
 
     if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
       // If you opted-in for the New Architecture, we load the native entry point for this app.

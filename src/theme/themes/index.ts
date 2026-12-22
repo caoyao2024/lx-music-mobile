@@ -117,8 +117,8 @@ export const getTheme = async() => {
   //     : settingState.setting['theme.lightId']
   //   // : 'china_ink'
   //   : settingState.setting['theme.id']
-  let themeId = settingState.setting['common.isAutoTheme'] && shouldUseDarkColors
-    ? 'black'
+  let themeId = (settingState.setting['common.isAutoTheme'] || settingState.setting['byd.lowBeamTheme.enable']) && shouldUseDarkColors
+    ? (settingState.setting['theme.darkId'] || 'black')
     : settingState.setting['theme.id']
   // themeId = 'naruto'
   // themeId = 'pink'

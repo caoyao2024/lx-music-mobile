@@ -1,12 +1,12 @@
 const defaultSetting: LX.AppSetting = {
-  version: '2.2',
-  'common.isAutoTheme': false,
+  version: '2.7',
+  'common.isAutoTheme': true,
   'common.langId': null,
   'common.apiSource': '',
   'common.sourceNameType': 'alias',
   'common.shareType': 'system',
-  'common.isAgreePact': false,
-  'common.autoHidePlayBar': true,
+  'common.isAgreePact': true,
+  'common.autoHidePlayBar': false,
   'common.drawerLayoutPosition': 'left',
   'common.homePageScroll': true,
   'common.allowProgressBarSeek': true,
@@ -17,9 +17,9 @@ const defaultSetting: LX.AppSetting = {
 
   'player.startupAutoPlay': false,
   'player.startupPushPlayDetailScreen': false,
-  'player.togglePlayMethod': 'listLoop',
-  'player.playQuality': '128k',
-  'player.isSavePlayTime': false,
+  'player.togglePlayMethod': 'random',
+  'player.playQuality': 'flac24bit',
+  'player.isSavePlayTime': true,
   'player.volume': 1,
   'player.playbackRate': 1,
   'player.cacheSize': '1024',
@@ -27,36 +27,47 @@ const defaultSetting: LX.AppSetting = {
   'player.timeoutExitPlayed': true,
   'player.isAutoCleanPlayedList': false,
   'player.isHandleAudioFocus': true,
+  // 车机默认关闭音频卸载，保障 10 段 DSP 均衡器与原车「音乐律动」氛围灯稳定采集音频流
   'player.isEnableAudioOffload': false,
   'player.isShowLyricTranslation': false,
   'player.isShowLyricRoma': false,
   'player.isShowNotificationImage': true,
   'player.isS2t': false,
-  'player.isShowBluetoothLyric': false,
-  'player.isShowBluetoothFullLyric': false,
+  'player.isShowBluetoothLyric': true,
+  'player.isShowBluetoothFullLyric': true,
+  'player.isAutoSwitchApiSource': true,
 
-  // 'playDetail.isZoomActiveLrc': false,
-  // 'playDetail.isShowLyricProgressSetting': false,
-  'playDetail.style.align': 'left',
-  'playDetail.vertical.style.lrcFontSize': 210,
-  'playDetail.horizontal.style.lrcFontSize': 220,
+  // 播放详情页车机横屏默认值优化
+  'playDetail.style.align': 'center',
+  'playDetail.vertical.style.lrcFontSize': 220,
+  'playDetail.horizontal.style.lrcFontSize': 260,
   'playDetail.isShowLyricProgressSetting': false,
 
+  // 桌面悬浮歌词车机横屏默认值优化（大字号、居中双行、顶部留白、高对比阴影）
   'desktopLyric.enable': false,
   'desktopLyric.isLock': false,
-  'desktopLyric.width': 100,
-  'desktopLyric.maxLineNum': 5,
+  'desktopLyric.width': 80,
+  'desktopLyric.maxLineNum': 2,
   'desktopLyric.isSingleLine': false,
   'desktopLyric.showToggleAnima': true,
-  'desktopLyric.position.x': 0,
-  'desktopLyric.position.y': 0,
-  'desktopLyric.textPosition.x': 'left',
+  'desktopLyric.hideInForeground': true,
+  'desktopLyric.particleEffect': true,
+  'desktopLyric.particleColorMode': 'colorful',
+  'desktopLyric.particleStyle': 'converge',
+  'desktopLyric.particleDensity': 2,
+  'desktopLyric.particleSpeed': 3,
+  'desktopLyric.position.x': 10,
+  'desktopLyric.position.y': 6,
+  'desktopLyric.textPosition.x': 'center',
   'desktopLyric.textPosition.y': 'top',
-  'desktopLyric.style.fontSize': 180,
+  'desktopLyric.style.fontSize': 220,
+  'desktopLyric.style.fontFamily': 'harmony',
+  'desktopLyric.style.lineSpacing': 6,
   'desktopLyric.style.opacity': 100,
-  'desktopLyric.style.lyricUnplayColor': 'rgba(255, 255, 255, 1)',
-  'desktopLyric.style.lyricPlayedColor': 'rgba(7, 197, 86, 1)',
-  'desktopLyric.style.lyricShadowColor': 'rgba(0, 0, 0, 0.6)',
+  'desktopLyric.style.bgOpacity': 35,
+  'desktopLyric.style.lyricUnplayColor': '#5CE1E6',
+  'desktopLyric.style.lyricPlayedColor': '#00F076',
+  'desktopLyric.style.lyricShadowColor': 'rgba(0, 0, 0, 0.88)',
 
   'search.isShowHotSearch': false,
   'search.isShowHistorySearch': false,
@@ -72,6 +83,11 @@ const defaultSetting: LX.AppSetting = {
 
   'sync.enable': false,
 
+  // 比亚迪车机专属适配项
+  'byd.voiceControl.enable': true, // 小迪语音双向对接开关：默认开启
+  'byd.voiceControl.showTip': true, // 收到语音/车机播控指令时弹出提示
+  'byd.lowBeamTheme.enable': true, // 近光灯自动日夜主题
+
   // 'theme.id': 'blue_plus',
   'theme.id': 'green',
   'theme.lightId': 'green',
@@ -81,11 +97,5 @@ const defaultSetting: LX.AppSetting = {
   'theme.fontShadow': false,
 }
 
-
-// 使用新年皮肤
-if (new Date().getMonth() < 2) {
-  defaultSetting['theme.id'] = 'happy_new_year'
-  defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 18, 34, 1)'
-}
 
 export default defaultSetting

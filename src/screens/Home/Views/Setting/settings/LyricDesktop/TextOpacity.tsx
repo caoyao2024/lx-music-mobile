@@ -19,24 +19,31 @@ export default memo(() => {
   const [sliderSize, setSliderSize] = useState(opacity)
   const [isSliding, setSliding] = useState(false)
   const handleSlidingStart = useCallback<NonNullable<SliderProps['onSlidingStart']>>(() => {
+    setSliderSize(opacity)
     setSliding(true)
-  }, [])
+  }, [opacity])
   const handleValueChange = useCallback<NonNullable<SliderProps['onValueChange']>>(value => {
-    setSliderSize(value)
+    const rounded = Math.round(value)
+    setSliderSize(rounded)
+    void setDesktopLyricAlpha(rounded)
   }, [])
   const handleSlidingComplete = useCallback<NonNullable<SliderProps['onSlidingComplete']>>(value => {
-    if (opacity == value) return
-    void setDesktopLyricAlpha(value).then(() => {
-      updateSetting({ 'desktopLyric.style.opacity': value })
+    const rounded = Math.round(value)
+    if (opacity == rounded) {
+      setSliding(false)
+      return
+    }
+    void setDesktopLyricAlpha(rounded).then(() => {
+      updateSetting({ 'desktopLyric.style.opacity': rounded })
     }).finally(() => {
       setSliding(false)
     })
   }, [opacity])
 
   return (
-    <SubTitle title={t('setting_lyric_desktop_text_opacity')}>
+    <SubTitle title={`${t('setting_lyric_desktop_text_opacity')}（独立于背景透明度）`}>
       <View style={styles.content}>
-        <Text style={{ color: theme['c-primary-font'] }}>{isSliding ? sliderSize : opacity}</Text>
+        <Text style={{ color: theme['c-primary-font'], minWidth: 42, marginRight: 6 }}>{isSliding ? sliderSize : opacity}%</Text>
         <Slider
           minimumValue={10}
           maximumValue={100}

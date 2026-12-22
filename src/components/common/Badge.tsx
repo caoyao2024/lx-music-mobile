@@ -1,23 +1,22 @@
 import { memo, useMemo } from 'react'
+import { View } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from './Text'
-// const menuItemHeight = 42
-// const menuItemWidth = 100
 
 const styles = createStyle({
-  text: {
-    // paddingLeft: 4,
-    // paddingRight: 4,
-    // borderRadius: 2,
-    // lineHeight: 12,
-    // marginTop: 2,
-    marginRight: 5,
-    fontWeight: '400',
-    // marginRight: 5,
-    // marginBottom: 2,
-    // alignSelf: 'flex-start',
+  pill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+    marginRight: 6,
     alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  text: {
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
 })
 
@@ -28,26 +27,31 @@ export default memo(({ type = 'normal', children }: {
   children: string
 }) => {
   const theme = useTheme()
-  // console.log(visible)
   const colors = useMemo(() => {
-    const colors = { textColor: '' }
+    const bgAlpha = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.055)'
     switch (type) {
-      case 'normal':
-        // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-primary']
-        break
       case 'secondary':
-        // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-secondary']
-        break
+        return {
+          textColor: theme['c-badge-secondary'],
+          bgColor: theme.isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.12)',
+        }
       case 'tertiary':
-        // colors.bgColor = theme.primary
-        colors.textColor = theme['c-badge-tertiary']
-        break
+        return {
+          textColor: theme['c-badge-tertiary'],
+          bgColor: bgAlpha,
+        }
+      case 'normal':
+      default:
+        return {
+          textColor: theme['c-badge-primary'],
+          bgColor: theme['c-primary-background'],
+        }
     }
-    return colors
   }, [type, theme])
 
-  return <Text style={styles.text} size={9} color={colors.textColor}>{children}</Text>
+  return (
+    <View style={[styles.pill, { backgroundColor: colors.bgColor }]}>
+      <Text style={styles.text} size={10} color={colors.textColor}>{children}</Text>
+    </View>
+  )
 })
-

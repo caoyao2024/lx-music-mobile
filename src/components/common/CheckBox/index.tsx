@@ -6,7 +6,7 @@ import { createStyle, tipDialog } from '@/utils/tools'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
 import Text from '../Text'
-import { Icon } from '../Icon'
+import { IonIcon } from '../Icon'
 
 export interface CheckBoxProps {
   check: boolean
@@ -28,7 +28,7 @@ export default ({ check, label, children, onChange, helpTitle, helpDesc, disable
   const [isDisabled, setDisabled] = useState(false)
   const tintColors = {
     true: theme['c-primary'],
-    false: theme['c-600'],
+    false: theme['c-500'],
   }
   const disabledTintColors = {
     true: theme['c-primary-alpha-600'],
@@ -61,11 +61,11 @@ export default ({ check, label, children, onChange, helpTitle, helpDesc, disable
       })
     }
     return (helpTitle ?? helpDesc) ? (
-      <TouchableOpacity style={styles.helpBtn} onPress={handleShowHelp}>
-        <Icon size={15 * size} name="help" />
+      <TouchableOpacity style={styles.helpBtn} activeOpacity={0.65} onPress={handleShowHelp}>
+        <IonIcon size={17 * size} name="help-circle-outline" color={theme['c-font-label']} />
       </TouchableOpacity>
     ) : null
-  }, [helpTitle, helpDesc, size])
+  }, [helpTitle, helpDesc, size, theme])
 
 
   const contentStyle = { ...styles.content, marginBottom: scaleSizeH(marginBottom) }
@@ -83,7 +83,7 @@ export default ({ check, label, children, onChange, helpTitle, helpDesc, disable
       : (
           <View style={contentStyle}>
             <CheckBox status={check ? 'checked' : 'unchecked'} disabled={isDisabled} onPress={handleLabelPress} tintColors={tintColors} size={size} />
-            <TouchableOpacity style={labelStyle} activeOpacity={0.3} onPress={handleLabelPress}>
+            <TouchableOpacity style={labelStyle} activeOpacity={0.5} onPress={handleLabelPress}>
               {label ? <Text style={styles.name} size={15 * size}>{label}</Text> : children}
             </TouchableOpacity>
             {helpComponent}
@@ -96,30 +96,23 @@ const styles = createStyle({
   content: {
     flexGrow: 0,
     flexShrink: 1,
-    marginRight: 15,
+    marginRight: 16,
+    paddingVertical: 3,
     alignItems: 'center',
     flexDirection: 'row',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
-  },
-  checkbox: {
-    flex: 0,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
   },
   label: {
     flexGrow: 0,
     flexShrink: 1,
-    // marginRight: 15,
-    // alignItems: 'center',
-    // backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingLeft: 4,
     paddingRight: 3,
   },
   name: {
-    marginTop: 2,
+    lineHeight: 20,
   },
   helpBtn: {
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
 })
 

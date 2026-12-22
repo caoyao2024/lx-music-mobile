@@ -1,6 +1,5 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useState } from 'react'
 import { View } from 'react-native'
-import { BorderWidths } from '@/theme'
 import ButtonBar from './ActionBar'
 import { useNavigationComponentDidAppear } from '@/navigation'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
@@ -13,7 +12,7 @@ import { useListInfo } from './state'
 import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
 import { useStatusbarHeight } from '@/store/common/hook'
 
-const IMAGE_WIDTH = scaleSizeW(70)
+const IMAGE_WIDTH = scaleSizeW(84)
 
 const CountText = memo(({ count }: { count: string }) => {
   const [animFade] = useAnimateOnecNumber(0, 1, 250, false)
@@ -25,11 +24,9 @@ const CountText = memo(({ count }: { count: string }) => {
       transform: [
         { translateY: animTranslateY },
       ],
-    }} numberOfLines={ 1 }>{count}</AnimatedText>
+    }} numberOfLines={1}>{count}</AnimatedText>
   )
-}, (prevProps, nextProps) => {
-  return true
-})
+}, () => true)
 
 const Pic = ({ componentId, playCount, imgUrl }: {
   componentId: string
@@ -39,6 +36,7 @@ const Pic = ({ componentId, playCount, imgUrl }: {
   const [pic, setPic] = useState(imgUrl)
   const [animated, setAnimated] = useState(false)
   const info = useListInfo()
+  const theme = useTheme()
   useEffect(() => {
     if (animated) setPic(imgUrl)
   }, [imgUrl, animated])
@@ -47,12 +45,12 @@ const Pic = ({ componentId, playCount, imgUrl }: {
     setAnimated(true)
   })
 
+  const borderCol = theme.isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)'
+
   return (
-    <View style={{ ...styles.listItemImg, width: IMAGE_WIDTH, height: IMAGE_WIDTH }}>
-      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={{ flex: 1, borderRadius: 4 }} />
-      {
-        playCount && animated ? <CountText count={playCount} /> : null
-      }
+    <View style={[styles.listItemImg, { width: IMAGE_WIDTH, height: IMAGE_WIDTH, borderColor: borderCol }]}>
+      <Image nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`} url={pic} style={styles.image} />
+      {playCount && animated ? <CountText count={playCount} /> : null}
     </View>
   )
 }
@@ -83,24 +81,18 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }: { component
     },
   }), [])
 
+  const dividerCol = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.07)'
+
   return (
-    <View style={{ ...styles.container, paddingTop: statusBarHeight, borderBottomColor: theme['c-border-background'] }}>
-      <View style={{ flexDirection: 'row', flexGrow: 0, flexShrink: 0, padding: 10 }}>
+    <View style={[styles.container, { paddingTop: statusBarHeight, borderBottomColor: dividerCol }]}>
+      <View style={styles.infoRow}>
         <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
-        <View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, paddingLeft: 5 }} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
-          <Text size={14} numberOfLines={ 1 }>{detailInfo.name}</Text>
-          <View style={{ flexGrow: 0, flexShrink: 1 }}>
-            <Text size={13} color={theme['c-font-label']} numberOfLines={ 4 }>{detailInfo.desc}</Text>
-          </View>
+        <View style={styles.metaCol} nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}>
+          <Text style={styles.title} size={18} color={theme['c-font']} numberOfLines={1}>{detailInfo.name}</Text>
+          <Text style={styles.desc} size={13} color={theme['c-font-label']} numberOfLines={3}>{detailInfo.desc}</Text>
         </View>
       </View>
       <ButtonBar />
-      {/* <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ flexGrow: 0, flexShrink: 1, paddingTop: 5, paddingRight: 5 }}>
-              <Text style={{ fontSize: 12, color: AppColors.normal20 }} numberOfLines={ 1 }>{playCount || '-'}</Text>
-              <Text style={{ fontSize: 12, color: AppColors.normal30 }} numberOfLines={ 1 }>{this.props.selectListInfo.author || this.props.listDetailData.info.author}</Text>
-            </View>
-      </View> */}
     </View>
   )
 })
@@ -109,41 +101,49 @@ const styles = createStyle({
   container: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
-    borderBottomWidth: BorderWidths.normal,
+    borderBottomWidth: 1,
+    paddingBottom: 10,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 10,
   },
   listItemImg: {
-    // backgroundColor: '#eee',
     flexGrow: 0,
     flexShrink: 0,
     overflow: 'hidden',
-    // width: 70,
-    // height: 70,
-    // ...Platform.select({
-    //   ios: {
-    //     shadowColor: '#000',
-    //     shadowOffset: {
-    //       width: 0,
-    //       height: 1,
-    //     },
-    //     shadowOpacity: 0.20,
-    //     shadowRadius: 1.41,
-    //   },
-    //   android: {
-    //     elevation: 2,
-    //   },
-    // }),
+    borderRadius: 14,
+    borderWidth: 1,
+    elevation: 4,
+  },
+  image: {
+    flex: 1,
+    borderRadius: 13,
+  },
+  metaCol: {
+    flex: 1,
+    paddingLeft: 14,
+    justifyContent: 'center',
+  },
+  title: {
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  desc: {
+    lineHeight: 18,
   },
   playCount: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     width: '100%',
-    fontSize: 12,
-    paddingLeft: 3,
-    paddingRight: 3,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    fontSize: 11,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: 'rgba(0, 0, 0, 0.56)',
     color: '#fff',
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
   },
 })

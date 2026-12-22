@@ -189,9 +189,64 @@ public class LyricModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
+  public void setParticleEffect(boolean enabled, Promise promise) {
+    if (lyric != null) lyric.setParticleEffect(enabled);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setParticleColorMode(String mode, Promise promise) {
+    if (lyric != null) lyric.setParticleColorMode(mode);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setParticleStyle(String style, Promise promise) {
+    if (lyric != null) lyric.setParticleStyle(style);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setParticleDensity(int level, Promise promise) {
+    if (lyric != null) lyric.setParticleDensity(level);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setParticleSpeed(int level, Promise promise) {
+    if (lyric != null) lyric.setParticleSpeed(level);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setLineSpacing(float dp, Promise promise) {
+    if (lyric != null) lyric.setLineSpacing(dp);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setFontFamily(String family, Promise promise) {
+    if (lyric != null) lyric.setFontFamily(family);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setBgAlpha(float bgAlpha, Promise promise) {
+    if (lyric != null) lyric.setBgAlpha(bgAlpha);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
+  public void setOverlayVisible(boolean visible, Promise promise) {
+    if (lyric != null) lyric.setOverlayVisible(visible);
+    promise.resolve(null);
+  }
+
+  @ReactMethod
   public void checkOverlayPermission(Promise promise) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(reactContext)) {
       promise.reject(new Exception("Permission denied"));
+      return;
     }
     promise.resolve(null);
   }
@@ -199,8 +254,7 @@ public class LyricModule extends ReactContextBaseJavaModule {
   @ReactMethod
   public void openOverlayPermissionActivity(Promise promise) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(reactContext)) {
-      Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + reactContext.getApplicationContext().getPackageName()));
-      reactContext.startActivityForResult(intent, 1, null);
+      cn.toside.music.mobile.utils.BydSettingsUtil.openOverlayPermission(reactContext.getApplicationContext());
     }
     promise.resolve(null);
   }

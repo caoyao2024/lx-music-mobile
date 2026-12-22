@@ -40,24 +40,6 @@ public class BatteryOptimizationUtil {
       return true;
     }
 
-    @SuppressLint("BatteryLife")
-    Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-    intent.setData(Uri.parse("package:" + packageName));
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-
-    PackageManager pmgr = context.getPackageManager();
-    List<ResolveInfo> resolveInfos = pmgr.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
-    if (resolveInfos.isEmpty()) {
-      Log.w("BatteryOptimizationUtil", "No Activity found to handle ignore battery optimization intent");
-      return false;
-    }
-
-    try {
-      context.startActivity(intent);
-      return true;
-    } catch (Exception e) {
-      Log.e("BatteryOptimizationUtil", "Failed to start ignore battery optimization intent", e);
-      return false;
-    }
+    return BydSettingsUtil.openBatteryOptimizationSettings(context);
   }
 }

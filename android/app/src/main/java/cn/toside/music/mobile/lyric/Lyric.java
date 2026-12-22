@@ -31,6 +31,17 @@ public class Lyric extends LyricPlayer {
   boolean isShowLyricView = false;
   boolean isSendLyricTextEvent = false;
   boolean isScreenOff = false;
+  boolean isParticleEffect = false;
+  boolean isOverlayVisible = true;
+  int maxLineNum = 2;
+  int preSwitchedLine = -1;
+  float bgAlpha = 0.35f;
+  String particleColorMode = "colorful";
+  String particleStyle = ParticleLyricView.STYLE_CONVERGE;
+  int particleDensity = 2;
+  int particleSpeed = 3;
+  String fontFamily = ParticleLyricView.FONT_HARMONY;
+  float lineSpacingDp = 6f;
   String lyricText = "";
   String translationText = "";
   String romaLyricText = "";
@@ -71,52 +82,22 @@ public class Lyric extends LyricPlayer {
     reactAppContext.registerReceiver(screenOnOffReceiver, theFilter);
   }
 
-  // private void checkA2DPConnection(Context context) {
-  //   BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-
-  //   if (bluetoothAdapter != null && bluetoothAdapter.isEnabled()) {
-  //     bluetoothAdapter.getProfileProxy(context, new BluetoothProfile.ServiceListener() {
-  //       @Override
-  //       public void onServiceConnected(int profile, BluetoothProfile proxy) {
-  //         if (profile == BluetoothProfile.A2DP) {
-  //           List<BluetoothDevice> connectedDevices = proxy.getConnectedDevices();
-  //           if (!connectedDevices.isEmpty()) {
-  //             System.out.println("已连接的 A2DP 媒体设备：");
-  //             for (BluetoothDevice device : connectedDevices) {
-  //               System.out.println("设备名称: " + "地址: " + device.getAddress());
-  //             }
-  //           } else {
-  //             System.out.println("没有连接的 A2DP 媒体设备");
-  //           }
-  //         }
-  //         bluetoothAdapter.closeProfileProxy(profile, proxy);
-  //       }
-
-  //       @Override
-  //       public void onServiceDisconnected(int profile) {
-  //         // 服务断开时的处理
-  //         System.out.println("蓝牙服务断开时的处理");
-  //       }
-  //     }, BluetoothProfile.A2DP);
-  //   } else {
-  //     System.out.println("蓝牙未开启或设备不支持蓝牙");
-  //   }
-  // }
-
   private boolean isDisableAutoPause() {
     return !isRunPlayer || isSendLyricTextEvent;
   }
   private void handleScreenOff() {
     isScreenOff = true;
+    preSwitchedLine = -1;
     if (isDisableAutoPause()) return;
     setTempPause(true);
   }
 
   private void handleScreenOn() {
     isScreenOff = false;
+    preSwitchedLine = -1;
     if (isDisableAutoPause()) return;
     if (lyricView == null) lyricView = new LyricView(reactAppContext, lyricEvent);
-    lyricView.runOnUiThread(() -> {
+    lyricView.runOnMain(() -> {
       handleGetCurrentLyric(lastLine);
       setTempPause(false);
     });
@@ -128,9 +109,24 @@ public class Lyric extends LyricPlayer {
     this.pause();
   }
 
-  private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics) {
-    if (isShowLyricView && !isScreenOff && lyricView != null) {
-      lyricView.setLyric(lyric, extendedLyrics);
+  private ArrayList<String> collectUpcomingLines(int lineNum) {
+    ArrayList<String> upcoming = new ArrayList<>();
+    int needUpcoming = Math.max(0, maxLineNum - 1);
+    for (int idx = lineNum + 1; idx < lines.size() && upcoming.size() < needUpcoming; idx++) {
+      HashMap nextLine = (HashMap) lines.get(idx);
+      if (nextLine != null) {
+        String nextText = (String) nextLine.get("text");
+        if (nextText != null && !nextText.trim().isEmpty()) {
+          upcoming.add(nextText.trim());
+        }
+      }
+    }
+    return upcoming;
+  }
+
+  private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics, ArrayList<String> upcomingLyrics, boolean updateOverlay) {
+    if (updateOverlay && isShowLyricView && !isScreenOff && lyricView != null) {
+      lyricView.setLyric(lyric, extendedLyrics, upcomingLyrics);
     }
     if (isSendLyricTextEvent) {
       WritableMap params = Arguments.createMap();
@@ -139,16 +135,20 @@ public class Lyric extends LyricPlayer {
       lyricEvent.sendEvent(lyricEvent.LYRIC_Line_PLAY, params);
     }
   }
+
   private void handleGetCurrentLyric(int lineNum) {
     lastLine = lineNum;
+    boolean alreadyPreSwitched = (preSwitchedLine == lineNum && lineNum >= 0);
+    preSwitchedLine = -1;
     if (lineNum >= 0 && lineNum < lines.size()) {
       HashMap line = (HashMap) lines.get(lineNum);
       if (line != null) {
-        setCurrentLyric((String) line.get("text"), (ArrayList<String>) line.get("extendedLyrics"));
+        ArrayList<String> upcoming = collectUpcomingLines(lineNum);
+        setCurrentLyric((String) line.get("text"), (ArrayList<String>) line.get("extendedLyrics"), upcoming, !alreadyPreSwitched);
         return;
       }
     }
-    setCurrentLyric("", new ArrayList<>(0));
+    setCurrentLyric("", new ArrayList<>(0), new ArrayList<>(0), true);
   }
 
   public void setSendLyricTextEvent(boolean isSend) {
@@ -163,24 +163,93 @@ public class Lyric extends LyricPlayer {
   }
 
   public void showDesktopLyric(Bundle options, Promise promise) {
-    if (isShowLyricView) return;
+    if (options != null) {
+      if (options.containsKey("maxLineNum")) {
+        maxLineNum = Math.max(1, (int) options.getDouble("maxLineNum", maxLineNum));
+      }
+      if (options.containsKey("bgAlpha")) {
+        bgAlpha = (float) options.getDouble("bgAlpha", bgAlpha);
+      } else {
+        options.putDouble("bgAlpha", bgAlpha);
+      }
+      if (options.containsKey("particleColorMode")) {
+        particleColorMode = options.getString("particleColorMode", particleColorMode);
+      } else {
+        options.putString("particleColorMode", particleColorMode);
+      }
+      if (options.containsKey("particleStyle")) {
+        particleStyle = options.getString("particleStyle", particleStyle);
+      } else {
+        options.putString("particleStyle", particleStyle);
+      }
+      if (options.containsKey("particleDensity")) {
+        particleDensity = (int) options.getDouble("particleDensity", particleDensity);
+      } else {
+        options.putDouble("particleDensity", particleDensity);
+      }
+      if (options.containsKey("particleSpeed")) {
+        particleSpeed = (int) options.getDouble("particleSpeed", particleSpeed);
+      } else {
+        options.putDouble("particleSpeed", particleSpeed);
+      }
+      setPreSwitchLeadMs(ParticleLyricView.preSwitchLeadForSpeed(particleSpeed));
+      if (options.containsKey("fontFamily")) {
+        fontFamily = options.getString("fontFamily", fontFamily);
+      } else {
+        options.putString("fontFamily", fontFamily);
+      }
+      if (options.containsKey("lineSpacing")) {
+        lineSpacingDp = (float) options.getDouble("lineSpacing", lineSpacingDp);
+      } else {
+        options.putDouble("lineSpacing", lineSpacingDp);
+      }
+      if (options.containsKey("isParticleEffect")) {
+        isParticleEffect = options.getBoolean("isParticleEffect", isParticleEffect);
+      } else {
+        options.putBoolean("isParticleEffect", isParticleEffect);
+      }
+      if (options.containsKey("visible")) {
+        isOverlayVisible = options.getBoolean("visible", isOverlayVisible);
+      } else {
+        options.putBoolean("visible", isOverlayVisible);
+      }
+    }
+    if (isShowLyricView) {
+      if (lyricView != null) {
+        lyricView.setParticleEffect(isParticleEffect);
+        lyricView.setParticleColorMode(particleColorMode);
+        lyricView.setParticleStyle(particleStyle);
+        lyricView.setParticleDensity(particleDensity);
+        lyricView.setParticleSpeed(particleSpeed);
+        lyricView.setFontFamily(fontFamily);
+        lyricView.setLineSpacing(lineSpacingDp);
+        lyricView.setBgAlpha(bgAlpha);
+        lyricView.setOverlayVisible(isOverlayVisible);
+      }
+      promise.resolve(null);
+      return;
+    }
     if (lyricEvent == null) lyricEvent = new LyricEvent(reactAppContext);
     isShowLyricView = true;
     if (lyricView == null) lyricView = new LyricView(reactAppContext, lyricEvent);
-    try {
-      lyricView.showLyricView(options);
-    } catch (Exception e) {
-      promise.reject(e);
-      Log.e("Lyric", e.getMessage());
-      return;
-    }
-    isRunPlayer = true;
-    promise.resolve(null);
+    final LyricView targetView = lyricView;
+    targetView.runOnMain(() -> {
+      try {
+        targetView.showLyricView(options);
+        isRunPlayer = true;
+        promise.resolve(null);
+      } catch (Exception e) {
+        isShowLyricView = false;
+        Log.e("Lyric", e.getMessage() != null ? e.getMessage() : "showDesktopLyric error");
+        promise.reject(e);
+      }
+    });
   }
 
   public void hideDesktopLyric() {
     if (!isShowLyricView) return;
     isShowLyricView = false;
+    preSwitchedLine = -1;
     pausePlayer();
     if (lyricView != null) {
       lyricView.destroy();
@@ -206,20 +275,28 @@ public class Lyric extends LyricPlayer {
   @Override
   public void onSetLyric(List lines) {
     this.lines = lines;
+    preSwitchedLine = -1;
     handleGetCurrentLyric(-1);
-    // for (int i = 0; i < lines.size(); i++) {
-    //   HashMap line = (HashMap) lines.get(i);
-    //   Log.d("Lyric", "onSetLyric: " +(String) line.get("text") + " " + line.get("extendedLyrics"));
-    // }
+  }
+
+  @Override
+  public void onPreSwitch(int nextLineNum) {
+    if (!isShowLyricView || !isParticleEffect || isScreenOff || lyricView == null) return;
+    if (nextLineNum < 0 || nextLineNum >= lines.size()) return;
+    HashMap nextLine = (HashMap) lines.get(nextLineNum);
+    if (nextLine == null) return;
+    preSwitchedLine = nextLineNum;
+    ArrayList<String> upcoming = collectUpcomingLines(nextLineNum);
+    lyricView.setLyric((String) nextLine.get("text"), (ArrayList<String>) nextLine.get("extendedLyrics"), upcoming);
   }
 
   @Override
   public void onPlay(int lineNum) {
     handleGetCurrentLyric(lineNum);
-    // Log.d("Lyric", lineNum + " " + text + " " + (String) line.get("translation"));
   }
 
   public void pauseLyric() {
+    preSwitchedLine = -1;
     pause();
     if (!isRunPlayer) return;
     handleGetCurrentLyric(-1);
@@ -236,8 +313,12 @@ public class Lyric extends LyricPlayer {
   }
 
   public void setMaxLineNum(int maxLineNum) {
+    this.maxLineNum = Math.max(1, maxLineNum);
     if (lyricView == null) return;
-    lyricView.setMaxLineNum(maxLineNum);
+    lyricView.setMaxLineNum(this.maxLineNum);
+    if (isShowLyricView && lastLine >= 0 && lastLine < lines.size()) {
+      handleGetCurrentLyric(lastLine);
+    }
   }
 
   public void setWidth(int width) {
@@ -275,6 +356,12 @@ public class Lyric extends LyricPlayer {
     lyricView.setAlpha(alpha);
   }
 
+  public void setBgAlpha(float bgAlpha) {
+    this.bgAlpha = bgAlpha;
+    if (lyricView == null) return;
+    lyricView.setBgAlpha(bgAlpha);
+  }
+
   public void setTextSize(float size) {
     if (lyricView == null) return;
     lyricView.setTextSize(size);
@@ -283,5 +370,54 @@ public class Lyric extends LyricPlayer {
   public void setLyricTextPosition(String positionX, String positionY) {
     if (lyricView == null) return;
     lyricView.setLyricTextPosition(positionX, positionY);
+  }
+
+  public void setParticleEffect(boolean enabled) {
+    this.isParticleEffect = enabled;
+    if (lyricView == null) return;
+    lyricView.setParticleEffect(enabled);
+  }
+
+  public void setParticleColorMode(String mode) {
+    this.particleColorMode = mode;
+    if (lyricView == null) return;
+    lyricView.setParticleColorMode(mode);
+  }
+
+  public void setParticleStyle(String style) {
+    this.particleStyle = style;
+    if (lyricView == null) return;
+    lyricView.setParticleStyle(style);
+  }
+
+  public void setParticleDensity(int level) {
+    this.particleDensity = Math.max(1, Math.min(5, level));
+    if (lyricView == null) return;
+    lyricView.setParticleDensity(this.particleDensity);
+  }
+
+  public void setParticleSpeed(int level) {
+    this.particleSpeed = Math.max(1, Math.min(5, level));
+    setPreSwitchLeadMs(ParticleLyricView.preSwitchLeadForSpeed(this.particleSpeed));
+    if (lyricView == null) return;
+    lyricView.setParticleSpeed(this.particleSpeed);
+  }
+
+  public void setLineSpacing(float dp) {
+    this.lineSpacingDp = Math.max(0f, Math.min(40f, dp));
+    if (lyricView == null) return;
+    lyricView.setLineSpacing(this.lineSpacingDp);
+  }
+
+  public void setFontFamily(String family) {
+    this.fontFamily = family;
+    if (lyricView == null) return;
+    lyricView.setFontFamily(family);
+  }
+
+  public void setOverlayVisible(boolean visible) {
+    this.isOverlayVisible = visible;
+    if (lyricView == null) return;
+    lyricView.setOverlayVisible(visible);
   }
 }

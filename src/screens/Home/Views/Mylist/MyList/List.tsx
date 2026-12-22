@@ -1,12 +1,12 @@
 import { memo, useEffect, useRef } from 'react'
 import { View, TouchableOpacity, FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
-import { Icon } from '@/components/common/Icon'
+import { IonIcon } from '@/components/common/Icon'
 
 import { useTheme } from '@/store/theme/hook'
 import { useActiveListId, useListFetching, useMyList } from '@/store/list/hook'
 import { createStyle } from '@/utils/tools'
-import { LIST_SCROLL_POSITION_KEY } from '@/config/constant'
+import { LIST_IDS, LIST_SCROLL_POSITION_KEY } from '@/config/constant'
 import { getListPosition, saveListPosition } from '@/utils/data'
 import { setActiveList } from '@/core/list'
 import Text from '@/components/common/Text'
@@ -16,7 +16,13 @@ import Loading from '@/components/common/Loading'
 
 type FlatListType = FlatListProps<LX.List.MyListInfo>
 
-const ITEM_HEIGHT = scaleSizeH(40)
+const ITEM_HEIGHT = scaleSizeH(48)
+
+const getListIcon = (id: string, active: boolean) => {
+  if (id === LIST_IDS.LOVE) return active ? 'heart' : 'heart-outline'
+  if (id === LIST_IDS.DEFAULT) return active ? 'musical-notes' : 'musical-notes-outline'
+  return active ? 'list-circle' : 'list-outline'
+}
 
 const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   onPress: (item: LX.List.MyListInfo) => void
@@ -30,11 +36,11 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   const fetching = useListFetching(item.id)
 
   const active = activeId == item.id
+  const activeBg = theme.isDark ? 'rgba(255, 255, 255, 0.10)' : theme['c-primary-background']
 
   const handleShowMenu = () => {
     if (moreButtonRef.current?.measure) {
       moreButtonRef.current.measure((fx, fy, width, height, px, py) => {
-        // console.log(fx, fy, width, height, px, py)
         onShowMenu(item, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
       })
     }
@@ -45,19 +51,31 @@ const ListItem = memo(({ item, index, activeId, onPress, onShowMenu }: {
   }
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }}>
-      {
-        active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
-          : null
-      }
-      { fetching ? <Loading color={active ? theme['c-primary-font'] : theme['c-font']} style={styles.loading} /> : null }
-      <TouchableOpacity style={styles.listName} onPress={handlePress}>
-        <Text numberOfLines={1} color={active ? theme['c-primary-font'] : theme['c-font']}>{item.name}</Text>
-      </TouchableOpacity>
-      <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.listMoreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={12} />
-      </TouchableOpacity>
+    <View style={[styles.outerRow, { height: ITEM_HEIGHT }]}>
+      <View style={[styles.listItem, active && { backgroundColor: activeBg }]}>
+        <TouchableOpacity style={styles.listName} activeOpacity={0.7} onPress={handlePress}>
+          {fetching
+            ? <Loading color={active ? theme['c-primary-font-active'] : theme['c-font']} style={styles.icon} />
+            : <IonIcon
+                name={getListIcon(item.id, active)}
+                size={18}
+                color={active ? theme['c-primary-font-active'] : theme['c-font-label']}
+                style={styles.icon}
+              />
+          }
+          <Text
+            style={active ? styles.activeText : undefined}
+            size={14}
+            numberOfLines={1}
+            color={active ? theme['c-primary-font-active'] : theme['c-font']}
+          >
+            {item.name}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} activeOpacity={0.6} style={styles.listMoreBtn}>
+          <IonIcon name="ellipsis-horizontal" color={theme['c-font-label']} size={16} />
+        </TouchableOpacity>
+      </View>
     </View>
   )
 }, (prevProps, nextProps) => {
@@ -78,13 +96,11 @@ export default ({ onShowMenu }: {
   const activeListId = useActiveListId()
 
   const handleToggleList = (item: LX.List.MyListInfo) => {
-    // setVisiblePanel(false)
     global.app_event.changeLoveListVisible(false)
     requestAnimationFrame(() => {
       setActiveList(item.id)
     })
   }
-
 
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     void saveListPosition(LIST_SCROLL_POSITION_KEY, nativeEvent.contentOffset.y)
@@ -122,13 +138,11 @@ export default ({ onShowMenu }: {
       style={styles.container}
       data={allList}
       maxToRenderPerBatch={9}
-      // updateCellsBatchingPeriod={80}
       windowSize={9}
       removeClippedSubviews={true}
       initialNumToRender={18}
       renderItem={renderItem}
       keyExtractor={getkey}
-      // extraData={activeIndex}
       getItemLayout={getItemLayout}
     />
   )
@@ -140,51 +154,35 @@ const styles = createStyle({
     flexShrink: 1,
     flexGrow: 0,
   },
-  // listContainer: {
-  //   // borderBottomWidth: BorderWidths.normal2,
-  // },
-
+  outerRow: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   listItem: {
-    height: 'auto',
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 5,
-    paddingLeft: 5,
-    // borderBottomWidth: BorderWidths.normal,
+    borderRadius: 11,
+    paddingLeft: 10,
+    paddingRight: 2,
   },
-  listActiveIcon: {
-    // width: 18,
-    marginLeft: 3,
-    // paddingRight: 5,
-    textAlign: 'center',
-  },
-  loading: {
-    marginLeft: 5,
+  icon: {
+    marginRight: 9,
   },
   listName: {
     height: '100%',
-    // height: 46,
-    // paddingTop: 12,
-    // paddingBottom: 12,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
     flexGrow: 1,
     flexShrink: 1,
-    paddingLeft: 5,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
   },
-  // listNameText: {
-  //   // height: 46,
-  //   fontSize: 14,
-  // },
+  activeText: {
+    fontWeight: '600',
+  },
   listMoreBtn: {
     height: '100%',
-    width: 36,
-    // height: 46,
-    // paddingTop: 12,
-    // paddingBottom: 12,
+    width: 34,
     justifyContent: 'center',
     alignItems: 'center',
-    // backgroundColor: 'rgba(0,0,0,0.1)',
   },
 })
-

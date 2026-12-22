@@ -24,3 +24,10 @@
   **[] $VALUES;
   public *;
 }
+
+-keep class cn.toside.music.mobile.** { *; }
+-keep class com.guichaguri.trackplayer.** { *; }
+-keep class androidx.media.** { *; }
+-keep class android.support.v4.media.** { *; }
+-dontwarn android.hardware.bydauto.**
+

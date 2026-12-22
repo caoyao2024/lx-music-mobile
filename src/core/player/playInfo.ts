@@ -4,6 +4,7 @@ import playerState from '@/store/player/state'
 import { getListMusicSync } from '@/utils/listManage'
 import { setProgress } from '@/core/player/progress'
 import { LIST_IDS } from '@/config/constant'
+import { resolveExpectedQuality } from '@/core/music/quality'
 
 
 export const setMusicInfo = (musicInfo: Partial<LX.Player.MusicInfo>) => {
@@ -82,17 +83,20 @@ export const resetPlayerMusicInfo = () => {
     name: '',
     singer: '',
     album: '',
+    quality: '',
   })
 }
 
 const setPlayerMusicInfo = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem | null) => {
   if (musicInfo) {
+    const initialQuality = resolveExpectedQuality(musicInfo)
     setMusicInfo('progress' in musicInfo ? {
       id: musicInfo.id,
       pic: musicInfo.metadata.musicInfo.meta.picUrl,
       name: musicInfo.metadata.musicInfo.name,
       singer: musicInfo.metadata.musicInfo.singer,
       album: musicInfo.metadata.musicInfo.meta.albumName ?? '',
+      quality: initialQuality,
       lrc: null,
       tlrc: null,
       rlrc: null,
@@ -104,6 +108,7 @@ const setPlayerMusicInfo = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
       name: musicInfo.name,
       singer: musicInfo.singer,
       album: musicInfo.meta.albumName ?? '',
+      quality: initialQuality,
       lrc: null,
       tlrc: null,
       rlrc: null,

@@ -2,122 +2,128 @@ import { memo } from 'react'
 import { ScrollView, TouchableOpacity, View } from 'react-native'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { useTheme } from '@/store/theme/hook'
-import { Icon } from '@/components/common/Icon'
-import { confirmDialog, createStyle, exitApp as backHome } from '@/utils/tools'
+import { IonIcon } from '@/components/common/Icon'
+import Text from '@/components/common/Text'
+import { createStyle, exitApp as backHome } from '@/utils/tools'
 import { NAV_MENUS } from '@/config/constant'
 import type { InitState } from '@/store/common/state'
-// import commonState from '@/store/common/state'
 import { exitApp, setNavActiveId } from '@/core/common'
-import { BorderWidths } from '@/theme'
 import { useSettingValue } from '@/store/setting/hook'
+import { useI18n } from '@/lang'
 
-const NAV_WIDTH = 68
+const NAV_WIDTH = 92
+
+type IdType = InitState['navActiveId'] | 'nav_exit' | 'back_home'
+
+const ION_ICON_MAP: Record<IdType, { active: string, inactive: string }> = {
+  nav_search: { active: 'search', inactive: 'search-outline' },
+  nav_songlist: { active: 'musical-notes', inactive: 'musical-notes-outline' },
+  nav_top: { active: 'trophy', inactive: 'trophy-outline' },
+  nav_love: { active: 'heart', inactive: 'heart-outline' },
+  nav_setting: { active: 'settings', inactive: 'settings-outline' },
+  back_home: { active: 'home', inactive: 'home-outline' },
+  nav_exit: { active: 'power', inactive: 'power-outline' },
+}
 
 const styles = createStyle({
   container: {
     flexGrow: 0,
-    // flex: 1,
-    // alignItems: 'center',
-    // justifyContent: 'center',
-    // padding: 10,
-    borderRightWidth: BorderWidths.normal,
-    paddingBottom: 10,
+    borderRightWidth: 1,
+    paddingBottom: 12,
     width: NAV_WIDTH,
-  },
-  header: {
-    paddingTop: 15,
-    paddingBottom: 15,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerText: {
-    textAlign: 'center',
-    marginLeft: 16,
   },
   menus: {
     flex: 1,
   },
   list: {
-    // paddingTop: 10,
-    paddingBottom: 15,
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 4,
   },
   menuItem: {
-    flexDirection: 'row',
-    paddingTop: 15,
-    paddingBottom: 15,
-    // paddingLeft: 25,
-    // paddingRight: 25,
+    position: 'relative',
+    flexDirection: 'column',
+    paddingVertical: 11,
+    paddingHorizontal: 6,
     justifyContent: 'center',
     alignItems: 'center',
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderRadius: 14,
+    marginHorizontal: 8,
+  },
+  activeIndicator: {
+    position: 'absolute',
+    left: 2,
+    top: '28%',
+    bottom: '28%',
+    width: 3.5,
+    borderRadius: 2,
   },
   iconContent: {
-    // width: 24,
-    // backgroundColor: 'rgba(0, 0, 0, 0.2)',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  text: {
-    paddingLeft: 15,
-    // fontWeight: '500',
+  label: {
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  bottomDivider: {
+    height: 1,
+    marginHorizontal: 16,
+    marginBottom: 8,
+  },
+  bottomGroup: {
+    gap: 4,
   },
 })
 
-const Header = () => {
-  const theme = useTheme()
-  const statusBarHeight = useStatusbarHeight()
-  return (
-    <View style={{ paddingTop: statusBarHeight }}>
-      <View style={styles.header}>
-        <Icon name="logo" color={theme['c-primary-dark-100-alpha-300']} size={22} />
-        {/* <Text style={styles.headerText} size={16} color={theme['c-primary-dark-100-alpha-300']}>LX Music</Text> */}
-      </View>
-    </View>
-  )
-}
-
-type IdType = InitState['navActiveId'] | 'nav_exit' | 'back_home'
-
-const MenuItem = ({ id, icon, onPress }: {
+const MenuItem = ({ id, onPress }: {
   id: IdType
-  icon: string
   onPress: (id: IdType) => void
 }) => {
-  // const t = useI18n()
+  const t = useI18n()
   const activeId = useNavActiveId()
   const theme = useTheme()
+  const isActive = activeId == id
+  const iconPair = ION_ICON_MAP[id] ?? { active: 'ellipse', inactive: 'ellipse-outline' }
 
-  return activeId == id
-    ? <View style={styles.menuItem}>
-        <View style={styles.iconContent}>
-          <Icon name={icon} size={20} color={theme['c-primary-font-active']} />
+  const activeBg = theme.isDark
+    ? 'rgba(255, 255, 255, 0.10)'
+    : theme['c-primary-background']
+
+  return isActive
+    ? (
+        <View style={[styles.menuItem, { backgroundColor: activeBg }]}>
+          <View style={[styles.activeIndicator, { backgroundColor: theme['c-primary-font-active'] }]} />
+          <View style={styles.iconContent}>
+            <IonIcon name={iconPair.active} size={23} color={theme['c-primary-font-active']} />
+          </View>
+          <Text style={[styles.label, { fontWeight: '600' }]} size={12} numberOfLines={1} color={theme['c-primary-font-active']}>
+            {t(id)}
+          </Text>
         </View>
-        {/* <Text style={styles.text} size={14} color={theme['c-primary-font']}>{t(id)}</Text> */}
-      </View>
-    : <TouchableOpacity style={styles.menuItem} onPress={() => { onPress(id) }}>
-        <View style={styles.iconContent}>
-          <Icon name={icon} size={20} color={theme['c-font-label']} />
-        </View>
-        {/* <Text style={styles.text} size={14}>{t(id)}</Text> */}
-      </TouchableOpacity>
+      )
+    : (
+        <TouchableOpacity style={styles.menuItem} activeOpacity={0.65} onPress={() => { onPress(id) }}>
+          <View style={styles.iconContent}>
+            <IonIcon name={iconPair.inactive} size={23} color={theme['c-font-label']} />
+          </View>
+          <Text style={styles.label} size={12} numberOfLines={1} color={theme['c-font-label']}>
+            {t(id)}
+          </Text>
+        </TouchableOpacity>
+      )
 }
 
 export default memo(() => {
   const theme = useTheme()
-  // console.log('render drawer nav')
+  const statusBarHeight = useStatusbarHeight()
   const showBackBtn = useSettingValue('common.showBackBtn')
   const showExitBtn = useSettingValue('common.showExitBtn')
 
   const handlePress = (id: IdType) => {
     switch (id) {
       case 'nav_exit':
-        void confirmDialog({
-          message: global.i18n.t('exit_app_tip'),
-          confirmButtonText: global.i18n.t('list_remove_tip_button'),
-        }).then(isExit => {
-          if (!isExit) return
-          exitApp('Exit Btn')
-        })
+        exitApp('Exit Btn')
         return
       case 'back_home':
         backHome()
@@ -128,21 +134,32 @@ export default memo(() => {
     setNavActiveId(id)
   }
 
+  const railBg = theme.isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(255, 255, 255, 0.55)'
+  const borderCol = theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.07)'
+
   return (
-    <View style={{ ...styles.container, borderRightColor: theme['c-border-background'] }}>
-      <Header />
-      <ScrollView style={styles.menus}>
+    <View style={[
+      styles.container,
+      {
+        paddingTop: statusBarHeight + 8,
+        backgroundColor: railBg,
+        borderRightColor: borderCol,
+      },
+    ]}>
+      <ScrollView style={styles.menus} showsVerticalScrollIndicator={false}>
         <View style={styles.list}>
-          {NAV_MENUS.map(menu => <MenuItem key={menu.id} id={menu.id} icon={menu.icon} onPress={handlePress} />)}
+          {NAV_MENUS.map(menu => <MenuItem key={menu.id} id={menu.id} onPress={handlePress} />)}
         </View>
       </ScrollView>
-      {
-        showBackBtn ? <MenuItem id="back_home" icon="home" onPress={handlePress} /> : null
-      }
-      {
-        showExitBtn ? <MenuItem id="nav_exit" icon="exit2" onPress={handlePress} /> : null
-      }
+      {(showBackBtn || showExitBtn) ? (
+        <>
+          <View style={[styles.bottomDivider, { backgroundColor: borderCol }]} />
+          <View style={styles.bottomGroup}>
+            {showBackBtn ? <MenuItem id="back_home" onPress={handlePress} /> : null}
+            {showExitBtn ? <MenuItem id="nav_exit" onPress={handlePress} /> : null}
+          </View>
+        </>
+      ) : null}
     </View>
   )
 })
-

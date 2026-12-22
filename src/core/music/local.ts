@@ -66,21 +66,31 @@ const getOtherSourceByLocal = async<T>(musicInfo: LX.Music.MusicInfoLocal, handl
   throw new Error('source not found')
 }
 
-export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {} }: {
+export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = true, onToggleSource = () => {}, onQuality }: {
   musicInfo: LX.Music.MusicInfoLocal
   isRefresh: boolean
   onToggleSource?: (musicInfo?: LX.Music.MusicInfoOnline) => void
+  onQuality?: (quality: string, size?: string | null) => void
   allowToggleSource?: boolean
 }): Promise<string> => {
   if (!isRefresh) {
     const path = await getLocalFilePath(musicInfo)
     // console.log(path)
-    if (path) return path
+    if (path) {
+      let ext = musicInfo.meta.ext?.trim()
+      if (!ext) {
+        const idx = path.lastIndexOf('.')
+        if (idx > -1) ext = path.slice(idx + 1)
+      }
+      onQuality?.(ext ? `local:${ext}` : 'local')
+      return path
+    }
   }
 
   try {
     return await getOnlineOtherSourceMusicUrlByLocal(musicInfo, isRefresh).then(({ url, quality, isFromCache }) => {
       if (!isFromCache) void saveMusicUrl(musicInfo, quality, url)
+      onQuality?.(quality)
       return url
     })
   } catch {}
@@ -92,6 +102,7 @@ export const getMusicUrl = async({ musicInfo, isRefresh, allowToggleSource = tru
     return getOnlineOtherSourceMusicUrl({ musicInfos: [...otherSource], onToggleSource, isRefresh }).then(({ url, quality: targetQuality, musicInfo: targetMusicInfo, isFromCache }) => {
       // saveLyric(musicInfo, data.lyricInfo)
       if (!isFromCache) void saveMusicUrl(targetMusicInfo, targetQuality, url)
+      onQuality?.(targetQuality, targetMusicInfo.meta._qualitys?.[targetQuality]?.size)
 
       // TODO: save url ?
       return url

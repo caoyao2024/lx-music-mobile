@@ -47,6 +47,14 @@ export const setSendLyricTextEvent = async(isSend: boolean) => {
 export const showDesktopLyricView = async({
   isShowToggleAnima,
   isSingleLine,
+  isParticleEffect,
+  particleColorMode,
+  particleStyle,
+  particleDensity,
+  particleSpeed,
+  fontFamily,
+  lineSpacing,
+  visible,
   width,
   maxLineNum,
   isLock,
@@ -54,6 +62,7 @@ export const showDesktopLyricView = async({
   playedColor,
   shadowColor,
   opacity,
+  bgOpacity,
   textSize,
   positionX,
   positionY,
@@ -62,6 +71,14 @@ export const showDesktopLyricView = async({
 }: {
   isShowToggleAnima: boolean
   isSingleLine: boolean
+  isParticleEffect: boolean
+  particleColorMode: LX.AppSetting['desktopLyric.particleColorMode']
+  particleStyle: LX.AppSetting['desktopLyric.particleStyle']
+  particleDensity: number
+  particleSpeed: number
+  fontFamily: LX.AppSetting['desktopLyric.style.fontFamily']
+  lineSpacing: number
+  visible: boolean
   width: number
   maxLineNum: number
   isLock: boolean
@@ -69,6 +86,7 @@ export const showDesktopLyricView = async({
   playedColor: string
   shadowColor: string
   opacity: number
+  bgOpacity: number
   textSize: number
   positionX: number
   positionY: number
@@ -78,11 +96,20 @@ export const showDesktopLyricView = async({
   return LyricModule.showDesktopLyric({
     isSingleLine,
     isShowToggleAnima,
+    isParticleEffect,
+    particleColorMode,
+    particleStyle,
+    particleDensity,
+    particleSpeed,
+    fontFamily,
+    lineSpacing,
+    visible,
     isLock,
     unplayColor,
     playedColor,
     shadowColor,
     alpha: getAlpha(opacity),
+    bgAlpha: getAlpha(bgOpacity),
     textSize: getTextSize(textSize),
     lyricViewX: positionX,
     lyricViewY: positionY,
@@ -91,6 +118,42 @@ export const showDesktopLyricView = async({
     width,
     maxLineNum,
   })
+}
+
+export const setParticleEffect = async(enabled: boolean): Promise<void> => {
+  return LyricModule.setParticleEffect(enabled)
+}
+
+export const setParticleColorMode = async(mode: LX.AppSetting['desktopLyric.particleColorMode']): Promise<void> => {
+  return LyricModule.setParticleColorMode(mode)
+}
+
+export const setParticleStyle = async(style: LX.AppSetting['desktopLyric.particleStyle']): Promise<void> => {
+  return LyricModule.setParticleStyle(style)
+}
+
+export const setParticleDensity = async(level: number): Promise<void> => {
+  return LyricModule.setParticleDensity(level)
+}
+
+export const setParticleSpeed = async(level: number): Promise<void> => {
+  return LyricModule.setParticleSpeed(level)
+}
+
+export const setLineSpacing = async(dp: number): Promise<void> => {
+  return LyricModule.setLineSpacing(dp)
+}
+
+export const setFontFamily = async(family: LX.AppSetting['desktopLyric.style.fontFamily']): Promise<void> => {
+  return LyricModule.setFontFamily(family)
+}
+
+export const setBgAlpha = async(bgOpacity: number): Promise<void> => {
+  return LyricModule.setBgAlpha(getAlpha(bgOpacity))
+}
+
+export const setOverlayVisible = async(visible: boolean): Promise<void> => {
+  return LyricModule.setOverlayVisible(visible)
 }
 
 /**

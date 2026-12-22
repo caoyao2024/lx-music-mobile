@@ -99,3 +99,61 @@ export const requestIgnoreBatteryOptimization = async() => new Promise<boolean>(
     resolve(false)
   })
 })
+
+export interface LowBeamState {
+  available: boolean
+  raw: number
+  state: 'on' | 'off' | 'unknown'
+}
+
+export const getLowBeamState = async(): Promise<LowBeamState> => {
+  if (!UtilsModule?.getLowBeamState) {
+    return { available: false, raw: -1, state: 'unknown' }
+  }
+  try {
+    return await UtilsModule.getLowBeamState()
+  } catch {
+    return { available: false, raw: -1, state: 'unknown' }
+  }
+}
+
+export const getAmbientLightLux = async(): Promise<number> => {
+  if (!UtilsModule?.getAmbientLightLux) return -1
+  try {
+    return await UtilsModule.getAmbientLightLux()
+  } catch {
+    return -1
+  }
+}
+
+export const getSystemColorScheme = async(): Promise<{ system: string, app: string, activity: string, nightMode: number }> => {
+  if (!UtilsModule?.getSystemColorScheme) {
+    return { system: 'unknown', app: 'unknown', activity: 'unknown', nightMode: -1 }
+  }
+  try {
+    return await UtilsModule.getSystemColorScheme()
+  } catch {
+    return { system: 'unknown', app: 'unknown', activity: 'unknown', nightMode: -1 }
+  }
+}
+
+export const isBydCarSettingsPresent = async(): Promise<boolean> => {
+  if (!UtilsModule?.isBydCarSettingsPresent) return false
+  try {
+    return await UtilsModule.isBydCarSettingsPresent()
+  } catch {
+    return false
+  }
+}
+
+export type BydSettingsTarget = 'overlay' | 'notification' | 'battery' | 'storage' | 'details'
+
+export const openBydSettingsPage = async(target: BydSettingsTarget): Promise<boolean> => {
+  if (!UtilsModule?.openBydSettingsPage) return false
+  try {
+    return await UtilsModule.openBydSettingsPage(target)
+  } catch {
+    return false
+  }
+}
+

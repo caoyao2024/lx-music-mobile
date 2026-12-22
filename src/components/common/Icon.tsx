@@ -18,7 +18,7 @@ import { StyleSheet, type StyleProp, type TextStyle } from 'react-native'
 // import IconMaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 // import IconOcticons from 'react-native-vector-icons/Octicons'
 // import IconZocial from 'react-native-vector-icons/Zocial'
-// import IconSimpleLineIcons from 'react-native-vector-icons/SimpleLineIcons'
+import Ionicons from 'react-native-vector-icons/Ionicons'
 
 
 const IcoMoon = createIconSetFromIcoMoon(icoMoonConfig)
@@ -52,20 +52,20 @@ export const Icon = memo(({ size = 15, rawSize, color, style, ...props }: IconPr
   )
 })
 
-
-export {
-  // IconAntDesign,
-  // IconEntypo,
-  // IconEvilIcons,
-  // IconFeather,
-  // IconFontAwesome,
-  // IconFontAwesome5,
-  // IconFontisto,
-  // IconFoundation,
-  // IconIonicons,
-  // IconMaterialIcons,
-  // IconMaterialCommunityIcons,
-  // IconOcticons,
-  // IconZocial,
-  // IconSimpleLineIcons,
+interface IonIconProps extends Omit<ComponentProps<typeof Ionicons>, 'style'> {
+  style?: StyleProp<TextStyle>
+  rawSize?: number
 }
+
+export const IonIcon = memo(({ size = 20, rawSize, color, style, ...props }: IonIconProps) => {
+  const theme = useTheme()
+  return (
+    <Ionicons
+      size={rawSize ?? scaleSizeW(size)}
+      color={color ?? theme['c-font']}
+      // @ts-expect-error
+      style={style}
+      {...props}
+    />
+  )
+})

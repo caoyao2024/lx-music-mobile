@@ -72,18 +72,46 @@ const Empty = ({ loading, error, onReload }: { loading: boolean, error: boolean,
   )
 }
 
+const QUALITY_BADGE_ORDER: ReadonlyArray<{ key: string, label: string, high: boolean }> = [
+  { key: 'flac24bit', label: 'Hi-Res', high: true },
+  { key: 'flac', label: 'FLAC', high: true },
+  { key: 'ape', label: 'APE', high: true },
+  { key: 'wav', label: 'WAV', high: true },
+  { key: '320k', label: '320k', high: false },
+  { key: '192k', label: '192k', high: false },
+  { key: '128k', label: '128k', high: false },
+]
+
+const getMusicQualityBadge = (info: LX.Music.MusicInfo): { label: string, size?: string | null, high: boolean } | null => {
+  if (info.source === 'local') return null
+  const qMap = info.meta._qualitys as Record<string, { size?: string | null }> | undefined
+  if (qMap && Object.keys(qMap).length) {
+    for (const q of QUALITY_BADGE_ORDER) {
+      if (qMap[q.key]) {
+        return { label: q.label, size: qMap[q.key]?.size, high: q.high }
+      }
+    }
+  }
+  const qList = info.meta.qualitys
+  if (qList?.length) {
+    for (const q of QUALITY_BADGE_ORDER) {
+      const found = qList.find(item => item.type === q.key)
+      if (found) return { label: q.label, size: found.size, high: q.high }
+    }
+  }
+  return null
+}
+
 const ListItem = memo(({ info, onPlay, onOpenDetail }: {
   info: LX.Music.MusicInfoOnline
   onPlay: (info: LX.Music.MusicInfoOnline) => void
   onOpenDetail: (info: LX.Music.MusicInfoOnline) => void
 }) => {
   const theme = useTheme()
+  const qualityBadge = getMusicQualityBadge(info)
 
   return (
     <View style={{ ...styles.listItem, height: ITEM_HEIGHT }} onStartShouldSetResponder={() => true}>
-      {/* <View style={styles.listItemLabel}>
-        <Text style={styles.sn} size={13} color={theme['c-300']}>{info.index + 1}</Text>
-      </View> */}
       <View style={styles.listItemInfo}>
         <Text color={theme['c-font']} size={14} numberOfLines={1}>{info.name}</Text>
         <View style={styles.listItemAlbum}>
@@ -98,8 +126,20 @@ const ListItem = memo(({ info, onPlay, onOpenDetail }: {
         </View>
       </View>
       <View style={styles.listItemLabel}>
-        {/* <Text style={styles.listItemLabelText} size={13} color={theme['c-300']}>{ info.source }</Text> */}
-        <Text style={styles.listItemLabelText} size={13} color={theme['c-300']}>{info.interval}</Text>
+        {qualityBadge ? (
+          <View
+            style={{
+              ...styles.qualityTag,
+              borderColor: qualityBadge.high ? theme['c-primary-font'] : theme['c-border-background'],
+              backgroundColor: theme['c-button-background'],
+            }}
+          >
+            <Text size={10} color={qualityBadge.high ? theme['c-primary-font'] : theme['c-font-label']}>
+              {qualityBadge.label}{qualityBadge.size ? ` ${qualityBadge.size}` : ''}
+            </Text>
+          </View>
+        ) : null}
+        <Text style={styles.listItemLabelText} size={12} color={theme['c-300']}>{info.interval}</Text>
       </View>
       <View style={styles.listItemBtns}>
         <Button style={styles.listItemBtn} onPress={() => { onOpenDetail(info) }}>
@@ -326,8 +366,9 @@ const Modal = forwardRef<ModalType, {}>((props, ref) => {
         tags.push(s.source)
         lists[s.source] = s.list.map(s => toNewMusicInfo(s) as LX.Music.MusicInfoOnline)
       }
+      tags.sort((a, b) => (a === 'kg' ? -1 : b === 'kg' ? 1 : 0))
       setSourceInfo({ sourceInfo: tags, lists, loading: false, error: false })
-      if (tags.length) setSource(tags[0])
+      if (tags.length) setSource(tags.includes('kg') ? 'kg' : tags[0])
     }).catch(() => {
       if (isUnmountedRef.current) return
       setSourceInfo({ ...sourceInfo, error: true })
@@ -336,6 +377,7 @@ const Modal = forwardRef<ModalType, {}>((props, ref) => {
   useImperativeHandle(ref, () => ({
     show(info) {
       infoRef.current = info
+      setToggleSource(null)
       setSource('')
       loadData(info)
       requestAnimationFrame(() => {
@@ -345,7 +387,16 @@ const Modal = forwardRef<ModalType, {}>((props, ref) => {
   }))
 
   const confirmToggleSource = useCallback(async(musicInfo: LX.Music.MusicInfoOnline) => {
-    const isClose = await handleToggleSource(infoRef.current.listId, infoRef.current.musicInfo, musicInfo)
+    const listId = infoRef.current.listId
+    if (!listId || listId === LIST_IDS.TEMP || listId === LIST_IDS.PLAY_LATER || listId === LIST_IDS.DOWNLOAD) {
+      if (playerState.playMusicInfo.musicInfo?.id !== musicInfo.id) {
+        addTempPlayList([{ listId: LIST_IDS.PLAY_LATER, musicInfo, isTop: true }])
+        void playNext(true)
+      }
+      dialogRef.current?.setVisible(false)
+      return
+    }
+    const isClose = await handleToggleSource(listId, infoRef.current.musicInfo, musicInfo)
     if (isClose) dialogRef.current?.setVisible(false)
   }, [])
 
@@ -466,6 +517,16 @@ const styles = createStyle({
   },
   listItemLabel: {
     flex: 0,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  qualityTag: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderWidth: 0.7,
+    marginBottom: 2,
+    marginRight: 4,
   },
   listItemLabelText: {
     paddingHorizontal: 5,

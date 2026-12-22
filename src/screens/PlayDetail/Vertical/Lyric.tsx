@@ -75,10 +75,12 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
       theme['c-primary'],
       theme['c-primary-alpha-200'],
       1,
+      true,
     ] as const : [
       theme['c-350'],
       theme['c-300'],
-      0.6,
+      0.42,
+      false,
     ] as const
   }, [activeLine, lineNum, theme])
 
@@ -86,6 +88,8 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
     onLayout(lineNum, nativeEvent.layout.height, nativeEvent.layout.width)
   }
 
+  const activeScaleSize = colors[3] ? size * 1.12 : size
+  const activeLineHeight = setSpText(activeScaleSize) * 1.34
 
   // textBreakStrategy="simple" 用于解决某些设备上字体被截断的问题
   // https://stackoverflow.com/a/72822360
@@ -94,15 +98,17 @@ const LrcLine = memo(({ line, lineNum, activeLine, onLayout }: LineProps) => {
       <AnimatedColorText style={{
         ...styles.lineText,
         textAlign,
-        lineHeight,
-      }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
+        lineHeight: activeLineHeight,
+        fontWeight: colors[3] ? '700' : '400',
+      }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={activeScaleSize}>{line.text}</AnimatedColorText>
       {
         line.extendedLyrics.map((lrc, index) => {
           return (<AnimatedColorText style={{
             ...styles.lineTranslationText,
             textAlign,
-            lineHeight: lineHeight * 0.8,
-          }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={size * 0.8}>{lrc}</AnimatedColorText>)
+            lineHeight: lineHeight * 0.85,
+            fontWeight: colors[3] ? '500' : '400',
+          }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={size * 0.82}>{lrc}</AnimatedColorText>)
         })
       }
     </View>

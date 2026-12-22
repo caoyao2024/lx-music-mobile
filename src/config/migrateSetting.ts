@@ -56,5 +56,10 @@ export const migrateSetting = (setting: any): Partial<LX.AppSetting> => {
   if (setting.version == '2.1') {
     if (setting['player.isEnableAudioOffload']) setting['player.isEnableAudioOffload'] = false
   }
+  if (!setting.version || compareVer(setting.version as string, '2.7') < 0) {
+    setting['byd.voiceControl.enable'] = true
+    setting['byd.voiceControl.showTip'] = true
+    setting.version = '2.7'
+  }
   return setting
 }

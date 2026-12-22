@@ -1,21 +1,16 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
 import { View } from 'react-native'
 
-// import { useGetter, useDispatch } from '@/store'
 import SortTab, { type SortTabProps, type SortTabType } from './SortTab'
-// import Tag from './Tag'
-// import OpenList from './OpenList'
 import { createStyle } from '@/utils/tools'
-// import { BorderWidths } from '@/theme'
 import SourceSelector, {
   type SourceSelectorType,
   type SourceSelectorProps,
 } from './SourceSelector'
 import { type Source } from '@/store/songlist/state'
-// import { useTheme } from '@/store/theme/hook'
+import { useTheme } from '@/store/theme/hook'
 import Tag, { type TagType, type TagProps } from './Tag'
 import OpenList, { type OpenListType } from './OpenList'
-// import { BorderWidths } from '@/theme'
 
 export interface HeaderBarProps {
   onSortChange: SortTabProps['onSortChange']
@@ -33,7 +28,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
   const tagRef = useRef<TagType>(null)
   const openListRef = useRef<OpenListType>(null)
   const sourceSelectorRef = useRef<SourceSelectorType>(null)
-  // const theme = useTheme()
+  const theme = useTheme()
 
   useImperativeHandle(ref, () => ({
     setSource(source, sortId, tagName, tagId) {
@@ -44,13 +39,19 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
     },
   }), [])
 
+  const dividerCol = theme.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'
+  const pillBg = theme.isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.05)'
 
   return (
-    <View style={styles.searchBar}>
+    <View style={[styles.searchBar, { borderBottomColor: dividerCol }]}>
       <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-      <Tag ref={tagRef} onTagChange={onTagChange} />
-      <OpenList ref={openListRef} />
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+      <View style={styles.rightGroup}>
+        <Tag ref={tagRef} onTagChange={onTagChange} />
+        <OpenList ref={openListRef} />
+        <View style={[styles.sourcePill, { backgroundColor: pillBg }]}>
+          <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+        </View>
+      </View>
     </View>
   )
 })
@@ -58,12 +59,21 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
 const styles = createStyle({
   searchBar: {
     flexDirection: 'row',
-    height: 38,
+    alignItems: 'center',
+    height: 50,
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
+    gap: 8,
     zIndex: 2,
-    // paddingRight: 10,
-    // borderBottomWidth: BorderWidths.normal,
   },
-  selector: {
-    width: 86,
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sourcePill: {
+    height: 34,
+    borderRadius: 10,
+    justifyContent: 'center',
   },
 })

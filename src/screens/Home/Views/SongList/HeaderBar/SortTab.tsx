@@ -5,7 +5,6 @@ import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
 
 export interface SortTabProps {
   onSortChange: (id: string) => void
@@ -40,14 +39,40 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
     setActiveId(id)
   }
 
+  const activeBg = theme.isDark ? 'rgba(255, 255, 255, 0.12)' : theme['c-primary-background']
+
   return (
-    <ScrollView ref={scrollViewRef} style={styles.container} keyboardShouldPersistTaps={'always'} horizontal>
+    <ScrollView
+      ref={scrollViewRef}
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps={'always'}
+      showsHorizontalScrollIndicator={false}
+      horizontal
+    >
       {
-        sorts.map(s => (
-          <TouchableOpacity style={styles.button} onPress={() => { handleSortChange(s.id) }} key={s.id}>
-            <Text style={{ ...styles.buttonText, borderBottomColor: activeId == s.id ? theme['c-primary-background-active'] : 'transparent' }} color={activeId == s.id ? theme['c-primary-font-active'] : theme['c-font']}>{s.label}</Text>
-          </TouchableOpacity>
-        ))
+        sorts.map(s => {
+          const isActive = activeId == s.id
+          return (
+            <TouchableOpacity
+              style={[
+                styles.pill,
+                isActive && { backgroundColor: activeBg },
+              ]}
+              activeOpacity={0.7}
+              onPress={() => { handleSortChange(s.id) }}
+              key={s.id}
+            >
+              <Text
+                size={13}
+                style={isActive ? styles.activeText : undefined}
+                color={isActive ? theme['c-primary-font-active'] : theme['c-font-label']}
+              >
+                {s.label}
+              </Text>
+            </TouchableOpacity>
+          )
+        })
       }
     </ScrollView>
   )
@@ -58,24 +83,20 @@ const styles = createStyle({
   container: {
     flexGrow: 1,
     flexShrink: 1,
-    // paddingLeft: 5,
-    // paddingRight: 5,
   },
-  button: {
-    // height: 38,
-    // lineHeight: 38,
+  content: {
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 8,
+  },
+  pill: {
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 10,
     justifyContent: 'center',
-    paddingLeft: 14,
-    paddingRight: 14,
-    // width: 80,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
+    alignItems: 'center',
   },
-  buttonText: {
-    // height: 38,
-    // lineHeight: 38,
-    textAlign: 'center',
-    paddingHorizontal: 2,
-    paddingVertical: 3,
-    borderBottomWidth: BorderWidths.normal3,
+  activeText: {
+    fontWeight: '600',
   },
 })

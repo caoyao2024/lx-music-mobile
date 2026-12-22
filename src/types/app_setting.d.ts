@@ -202,6 +202,11 @@ declare global {
       'player.isShowBluetoothFullLyric': boolean
 
       /**
+       * 当前自定义源播放失败时是否自动切换到其他可用自定义源
+       */
+      'player.isAutoSwitchApiSource': boolean
+
+      /**
        * 播放详情页-是否缩放当前播放的歌词行
        */
       // 'playDetail.isZoomActiveLrc': boolean
@@ -262,6 +267,36 @@ declare global {
       'desktopLyric.showToggleAnima': boolean
 
       /**
+       * 应用在前台打开时自动隐藏桌面悬浮歌词（切至桌面或其他应用时自动显示）
+       */
+      'desktopLyric.hideInForeground': boolean
+
+      /**
+       * 桌面悬浮歌词是否启用文本粒子动效
+       */
+      'desktopLyric.particleEffect': boolean
+
+      /**
+       * 桌面悬浮歌词粒子配色模式（跟随歌词颜色 / 多彩流光）
+       */
+      'desktopLyric.particleColorMode': 'theme' | 'colorful'
+
+      /**
+       * 桌面悬浮歌词粒子动效风格（粒子汇聚-散乱聚拢成字 / 粒子替换-上句变下句）
+       */
+      'desktopLyric.particleStyle': 'converge' | 'morph'
+
+      /**
+       * 桌面悬浮歌词粒子密度（1-5，默认 2 较疏车机推荐）
+       */
+      'desktopLyric.particleDensity': number
+
+      /**
+       * 桌面悬浮歌词粒子动画速度（1-5，默认 3 适中）
+       */
+      'desktopLyric.particleSpeed': number
+
+      /**
        * 桌面歌词窗口x坐标
        */
       'desktopLyric.position.x': number
@@ -287,9 +322,24 @@ declare global {
       'desktopLyric.style.fontSize': number
 
       /**
+       * 桌面歌词字体风格（HarmonyOS Sans / 优雅衬线 / 系统默认）
+       */
+      'desktopLyric.style.fontFamily': 'harmony' | 'serif' | 'system'
+
+      /**
+       * 桌面歌词多行文本上下间距（0-32 dp）
+       */
+      'desktopLyric.style.lineSpacing': number
+
+      /**
        * 桌面歌词字体透明度
        */
       'desktopLyric.style.opacity': number
+
+      /**
+       * 桌面歌词背景透明度（0-100，独立于字体透明度）
+       */
+      'desktopLyric.style.bgOpacity': number
 
       /**
        * 桌面歌词未播放字体颜色
@@ -355,6 +405,21 @@ declare global {
        * 是否启用同步
        */
       'sync.enable': boolean
+
+      /**
+       * 比亚迪小迪语音双向对接总开关（默认关闭）
+       */
+      'byd.voiceControl.enable': boolean
+
+      /**
+       * 收到小迪语音指令时弹提示
+       */
+      'byd.voiceControl.showTip': boolean
+
+      /**
+       * 比亚迪近光灯/环境光自动切换日夜深浅色主题
+       */
+      'byd.lowBeamTheme.enable': boolean
     }
   }
 }

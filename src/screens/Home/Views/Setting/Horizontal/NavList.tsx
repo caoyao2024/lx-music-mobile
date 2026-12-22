@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react'
 import { View, TouchableOpacity, FlatList, type FlatListProps } from 'react-native'
 
-import { Icon } from '@/components/common/Icon'
+import { IonIcon } from '@/components/common/Icon'
 
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
@@ -12,7 +12,20 @@ import { useI18n } from '@/lang'
 
 type FlatListType = FlatListProps<SettingScreenIds>
 
-const ITEM_HEIGHT = scaleSizeH(40)
+const ITEM_HEIGHT = scaleSizeH(50)
+
+const SETTING_ICONS: Record<SettingScreenIds, { active: string, inactive: string }> = {
+  byd_car: { active: 'car-sport', inactive: 'car-sport-outline' },
+  basic: { active: 'options', inactive: 'options-outline' },
+  player: { active: 'play-circle', inactive: 'play-circle-outline' },
+  lyric_desktop: { active: 'text', inactive: 'text-outline' },
+  search: { active: 'search', inactive: 'search-outline' },
+  list: { active: 'list', inactive: 'list-outline' },
+  backup: { active: 'cloud-upload', inactive: 'cloud-upload-outline' },
+  other: { active: 'construct', inactive: 'construct-outline' },
+  version: { active: 'sparkles', inactive: 'sparkles-outline' },
+  about: { active: 'information-circle', inactive: 'information-circle-outline' },
+}
 
 const ListItem = memo(({ id, activeId, onPress }: {
   onPress: (item: SettingScreenIds) => void
@@ -23,20 +36,35 @@ const ListItem = memo(({ id, activeId, onPress }: {
   const t = useI18n()
 
   const active = activeId == id
+  const iconPair = SETTING_ICONS[id] ?? { active: 'ellipse', inactive: 'ellipse-outline' }
+  const activeBg = theme.isDark ? 'rgba(255, 255, 255, 0.10)' : theme['c-primary-background']
 
   const handlePress = () => {
     onPress(id)
   }
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }}>
-      {
-        active
-          ? <Icon style={styles.listActiveIcon} name="chevron-right" size={12} color={theme['c-primary-font']} />
-          : null
-      }
-      <TouchableOpacity style={styles.listName} onPress={handlePress}>
-        <Text numberOfLines={1} size={16} color={active ? theme['c-primary-font'] : theme['c-font']}>{t(`setting_${id}`)}</Text>
+    <View style={[styles.outerRow, { height: ITEM_HEIGHT }]}>
+      <TouchableOpacity
+        style={[styles.listItem, active && { backgroundColor: activeBg }]}
+        activeOpacity={0.7}
+        onPress={handlePress}
+      >
+        {active ? <View style={[styles.indicator, { backgroundColor: theme['c-primary-font-active'] }]} /> : null}
+        <IonIcon
+          name={active ? iconPair.active : iconPair.inactive}
+          size={19}
+          color={active ? theme['c-primary-font-active'] : theme['c-font-label']}
+          style={styles.icon}
+        />
+        <Text
+          style={[styles.listName, active && styles.activeName]}
+          numberOfLines={1}
+          size={15}
+          color={active ? theme['c-primary-font-active'] : theme['c-font']}
+        >
+          {t(`setting_${id}`)}
+        </Text>
       </TouchableOpacity>
     </View>
   )
@@ -60,7 +88,7 @@ export default ({ onChangeId }: {
     global.lx.settingActiveId = id
   }
 
-  const renderItem: FlatListType['renderItem'] = ({ item, index }) => (
+  const renderItem: FlatListType['renderItem'] = ({ item }) => (
     <ListItem
       key={item}
       id={item}
@@ -78,15 +106,14 @@ export default ({ onChangeId }: {
       ref={flatListRef}
       style={styles.container}
       data={SETTING_SCREENS}
-      maxToRenderPerBatch={9}
-      // updateCellsBatchingPeriod={80}
+      maxToRenderPerBatch={12}
       windowSize={9}
       removeClippedSubviews={true}
       initialNumToRender={18}
       renderItem={renderItem}
       keyExtractor={getkey}
-      // extraData={activeIndex}
       getItemLayout={getItemLayout}
+      showsVerticalScrollIndicator={false}
     />
   )
 }
@@ -97,34 +124,30 @@ const styles = createStyle({
     flexShrink: 1,
     flexGrow: 0,
   },
-  // listContainer: {
-  //   // borderBottomWidth: BorderWidths.normal2,
-  // },
-
+  outerRow: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   listItem: {
-    height: 'auto',
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 10,
-    paddingLeft: 10,
-    // borderBottomWidth: BorderWidths.normal,
+    borderRadius: 12,
+    paddingHorizontal: 12,
   },
-  listActiveIcon: {
-    // width: 18,
-    marginLeft: 3,
-    // paddingRight: 5,
-    textAlign: 'center',
+  indicator: {
+    width: 3,
+    height: 18,
+    borderRadius: 2,
+    marginRight: 8,
+  },
+  icon: {
+    marginRight: 10,
   },
   listName: {
-    height: '100%',
-    // height: 46,
-    // paddingTop: 12,
-    // paddingBottom: 12,
-    justifyContent: 'center',
-    flexGrow: 1,
     flexShrink: 1,
-    paddingLeft: 5,
-    // backgroundColor: 'rgba(0,0,0,0.1)',
+  },
+  activeName: {
+    fontWeight: '600',
   },
 })
-
