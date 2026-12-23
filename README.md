@@ -1,68 +1,102 @@
 <p align="center"><a href="https://github.com/lyswhut/lx-music-mobile"><img width="200" src="https://github.com/lyswhut/lx-music-mobile/blob/master/doc/images/icon.png" alt="lx-music logo"></a></p>
 
-<h1 align="center">LX Music 移动版</h1>
+<h1 align="center">LX Music 移动版 · 比亚迪 DiLink 车机适配版</h1>
 
 <p align="center">
-  <a href="https://github.com/lyswhut/lx-music-mobile/releases"><img src="https://img.shields.io/github/release/lyswhut/lx-music-mobile" alt="Release version"></a>
-  <a href="https://github.com/lyswhut/lx-music-mobile/actions/workflows/release.yml"><img src="https://github.com/lyswhut/lx-music-mobile/workflows/Build/badge.svg" alt="Build status"></a>
-  <a href="https://github.com/lyswhut/lx-music-mobile/actions/workflows/beta-pack.yml"><img src="https://github.com/lyswhut/lx-music-mobile/workflows/Build%20Beta/badge.svg" alt="Build status"></a>
-  <a href="https://github.com/facebook/react-native"><img src="https://img.shields.io/github/package-json/dependency-version/lyswhut/lx-music-mobile/react-native/master" alt="React native version"></a>
-  <!-- <a href="https://github.com/lyswhut/lx-music-mobile/releases"><img src="https://img.shields.io/github/downloads/lyswhut/lx-music-mobile/latest/total" alt="Downloads"></a> -->
-  <a href="https://github.com/lyswhut/lx-music-mobile/tree/dev"><img src="https://img.shields.io/github/package-json/v/lyswhut/lx-music-mobile/dev" alt="Dev branch version"></a>
-  <!-- <a href="https://github.com/lyswhut/lx-music-mobile/blob/master/LICENSE"><img src="https://img.shields.io/github/license/lyswhut/lx-music-mobile" alt="License"></a> -->
+  <img src="https://img.shields.io/badge/base-lx--music--mobile%20v1.9.4-blue" alt="Base version">
+  <img src="https://img.shields.io/badge/BYD-DiLink%205.0-red" alt="BYD DiLink">
+  <img src="https://img.shields.io/badge/Android-14%20(API%2034)-green" alt="Android 14">
+  <img src="https://img.shields.io/badge/ABI-arm64--v8a-orange" alt="arm64-v8a">
 </p>
 
-<p align="center">一个基于 React Native 开发的音乐软件</p>
+<p align="center">基于 <a href="https://github.com/lyswhut/lx-music-mobile">lyswhut/lx-music-mobile</a> v1.9.4 二次开发，针对比亚迪 DiLink 车机（横屏车机平板）深度适配的个人自用版本</p>
 
-## 说明
+> [!IMPORTANT]
+> 本仓库是非官方的个人 Fork，仅用于技术学习与交流，与原项目作者无关。原项目的使用问题请前往 [上游仓库](https://github.com/lyswhut/lx-music-mobile)。本项目同样遵守文末的原项目协议。
 
-所用技术栈：
+## 实测环境
 
-- React Native
-- Redux
+| 项目 | 说明 |
+| :--- | :--- |
+| 车机型号 | BYD AUTO Di150VCP（DiLink 5.0） |
+| 系统版本 | Android 14 / API 34 |
+| 安装包 | `lx-music-byd-v1.9.4-arm64-v8a.apk`（`versionCode 195003`） |
+| 应用包名 | `com.netease.cloudmusic.iot`（伪装成网易云音乐车机版） |
+| 实测结果 | 方向盘上一曲/下一曲/播放暂停 ✅　车机「音乐选择」显示「洛雪音乐（第三方）」✅　小迪语音点歌与播控 ✅ |
 
-已支持的平台：
+## 相对上游的主要改动
 
-- Android 5 及以上
+### 🚗 车机系统集成
 
-***注：目前没有计划支持 iOS 和 HarmonyOS NEXT**。*<br>
-*桌面版项目地址：<https://github.com/lyswhut/lx-music-desktop>*<br>
-*LX Music 项目发展调整与新项目计划：https://github.com/lyswhut/lx-music-desktop/issues/1912*
+- **白名单包名伪装**：`applicationId` 改为 `com.netease.cloudmusic.iot`，`namespace` 与源码包路径保持 `cn.toside.music.mobile` 不变；`targetSdkVersion = 29`，`versionCode` 提升到 `>= 100000`。
+- **方向盘媒体按键**：同时打通车机私有 `cn.kuwo.kwmusicauto.action.MEDIA_BUTTON` 广播和标准 `MediaSessionCompat` / `MediaButtonReceiver` 两条通道。
+- **小迪语音双向对接**：
+  - 通过 `com.byd.action.FUNCTION_UPDATE` 注册（`ISCONTROL="true"`），在冷启动、亮屏解锁、每 5 分钟、回到前台时都会重新注册；
+  - 通过 `com.byd.action.NOTIFY_AUTOVOICE_CURRENT_STATE` 上报播放状态；
+  - 兼容比亚迪原生 `AUTOVOICE_*` 和酷我车机 `cn.kuwo.kwmusicauto.action.*` 两套指令，提供开关。
+- **冷启动不丢指令**：指令先存到 `SharedPreferences`，App 启动后再执行；播放服务被系统回收时会自动重建。
+- **比亚迪分屏**：声明 `BYD_SUPPORT_SPLIT_ACTIVITY`，7:3 分屏下播放页按实际窗口尺寸自适应。
+- **仪表盘 / 蓝牙歌词**：通过 `MediaMetadataCompat` 推送歌名、歌手和当前歌词。
+- **原车「音乐律动」氛围灯**：默认开启音频焦点、关闭 Audio Offload，原车氛围灯可以采集到音频流。
+- **近光灯自动切换日夜主题**；**比亚迪设置页跳转兼容**（悬浮窗、应用详情等权限入口）。
 
-软件变化请查看[更新日志](https://github.com/lyswhut/lx-music-mobile/blob/master/CHANGELOG.md)。
+### 🎨 车机平板 UI 重设计
 
-软件下载请查看 [GitHub Releases](https://github.com/lyswhut/lx-music-mobile/releases)。
+- 全局界面针对横屏车机平板重新设计，按钮更大、布局更简洁；
+- 播放页：封面下方显示当前音质（可点击切换），提供一键不喜欢、一键换源（源列表显示音质），播放模式（随机 / 列表循环 / 单曲循环）合并为一个按钮，默认随机播放；
+- 侧滑面板去掉 Logo，直接显示搜索等入口；
+- 去掉多余的确认弹窗（如退出确认、免责提示等），去掉数据同步设置。
 
-使用常见问题请参阅[移动版常见问题](https://lyswhut.github.io/lx-music-doc/mobile/faq)。
+### 🎤 桌面悬浮歌词
 
-目前本项目的原始发布地址只有 [**GitHub**](https://github.com/lyswhut/lx-music-mobile/releases)，其他渠道均为第三方转载发布，与本项目无关！
+- 打开洛雪界面时自动隐藏，切到桌面或其他 App 时显示；
+- 字体大小、行间距用滑动条调节，背景透明度和文字透明度分开调节，多行显示，当前行与下一行使用双拼主题色；
+- 使用 HarmonyOS Sans 字体；
+- 6 种 GPU 加速的歌词切换动效（上弹、模糊淡入、3D 翻转、擦除显现、缩放、横向滑动），可以关闭。
 
-为了提高使用门槛，本软件内的默认设置、UI 操作不以新手友好为目标，所以使用前建议先根据你的喜好浏览调整一遍软件设置，阅读一遍[音乐播放列表机制](https://lyswhut.github.io/lx-music-doc/mobile/faq/playlist)。
+### 🎵 播放与音源
 
-### 数据同步服务
+- 默认音质 FLAC 24bit，当前音质不可用时逐级降级（而不是直接选最低音质）；
+- 音源失效时自动切换到其他源；
+- 默认音源为小枸音乐。
 
-从 v1.0.0 起，我们发布了一个独立的[数据同步服务](https://github.com/lyswhut/lx-music-sync-server#readme)。如果你有服务器，可以将其部署到服务器上作为私人多端同步服务使用，详情看该项目说明。
+## 文档
 
-## 贡献代码
+- [比亚迪 DiLink 车机伪装与方向盘语音适配技术指南](./比亚迪DiLink车机伪装与方向盘语音适配技术指南.md)：白名单伪装、小迪语音协议、方向盘双通道、R8 防混淆规则、实车踩坑清单与源码索引。
 
-本项目欢迎 PR，但为了 PR 能顺利合并，需要注意以下几点：
+## 车机安装与使用
 
-- 对于添加新功能的 PR，建议在提交 PR 前先创建 Issue 进行说明，以确认该功能是否确实需要；
-- 对于修复 bug 的 PR，请提供修复前后的说明及重现方式；
-- 对于其他类型的 PR，则适当附上说明。
+1. **卸载冲突应用**：如果车机上装过官方网易云音乐车机版或其他签名的同包名修改版（都是 `com.netease.cloudmusic.iot`），先卸载。
+2. **安装 APK**：用 U 盘或车机文件管理器安装 `arm64-v8a` 版本。之后升级要用同一个签名，覆盖安装。
+3. **导入自定义源**：洛雪本身不带音源，需要在「设置 → 自定义源」里导入音源脚本。
+4. **授权悬浮窗**：要用悬浮歌词的话，在车机设置里给洛雪开悬浮窗权限。
+5. **设为默认音乐**：先打开洛雪播放一首歌，然后在车机的「音乐选择 / 默认音乐应用」里选「洛雪音乐（第三方）」，之后方向盘按键和小迪语音就会控制洛雪。
 
-贡献代码步骤：
+> [!WARNING]
+> - 不要在代码里给小迪发送 `ISCONTROL="false"`，否则车机会把应用从受控列表里移除。
+> - 播放状态字段名就是比亚迪原协议里的 `EXTRA_PALY_STATE`（PALY），不要改成 PLAY。
+> - Release 包必须保留 `proguard-rules.pro` 里的 keep 规则，否则方向盘和语音会失效。
 
-1. 参照[源码使用方法](https://lyswhut.github.io/lx-music-doc/mobile/use-source-code)设置开发环境；
-2. 克隆本仓库代码并切换至 `dev` 分支进行开发；
-3. 提交 PR 至 `dev` 分支。
+## 从源码构建
 
-<!--
-## 用户界面
+环境要求：Node.js 22、JDK 17、Android SDK（`compileSdk 36`、Build Tools `35.0.0`）、NDK `26.1.10909125`。
 
-<p><img width="100%" src="https://github.com/lyswhut/lx-music-mobile/blob/master/doc/images/app.png" alt="lx-music mobile UI"></p> -->
+```bash
+git clone -b byd-car-adaptation https://github.com/caoyao2024/lx-music-mobile.git
+cd lx-music-mobile
+npm install
+# 在 android/keystore.properties 中配置你自己的签名（storeFile / storePassword / keyAlias / keyPassword）
+cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+# 产物：android/app/build/outputs/apk/release/lx-music-byd-v1.9.4-arm64-v8a.apk
+```
 
-## 项目协议
+## 致谢
+
+- [lyswhut/lx-music-mobile](https://github.com/lyswhut/lx-music-mobile)：原项目
+- LuoXue-Music-BYD 的作者：本仓库的车机伪装与方向盘适配参考了该 APK 的公开分析
+- [HarmonyOS Sans](https://developer.huawei.com/consumer/cn/design/resource-V1/)：悬浮歌词字体
+
+## 项目协议（沿用原项目）
 
 本项目基于 [Apache License 2.0](https://github.com/lyswhut/lx-music-mobile/blob/master/LICENSE) 许可证发行，以下协议是对于 Apache License 2.0 的补充，如有冲突，以以下协议为准。
 
