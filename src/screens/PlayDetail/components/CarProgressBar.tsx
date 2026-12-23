@@ -13,7 +13,7 @@ import { formatPlayTime2 } from '@/utils/common'
  * - 圆角轨道 + 缓冲层 + 主题高亮进度层 + 拖拽放大圆点
  * - 时间轴左右分列，状态文本居中显示，互不重叠
  */
-export default memo(() => {
+export default memo(({ compact = false }: { compact?: boolean }) => {
   const theme = useTheme()
   const isDark = theme.isDark
   const { maxPlayTimeStr, nowPlayTimeStr, progress, maxPlayTime } = useProgress()
@@ -64,11 +64,11 @@ export default memo(() => {
   const trackBg = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.14)'
   const bufferBg = isDark ? 'rgba(255, 255, 255, 0.28)' : 'rgba(15, 23, 42, 0.22)'
   const fillColor = theme['c-primary']
-  const thumbSize = dragging ? 16 : 12
+  const thumbSize = dragging ? 15 : 11
 
   return (
     <View style={styles.container}>
-      <View style={styles.touchArea} onLayout={onLayout} {...panResponder.panHandlers}>
+      <View style={[styles.touchArea, { height: compact ? 22 : 28 }]} onLayout={onLayout} {...panResponder.panHandlers}>
         <View style={[styles.track, { backgroundColor: trackBg }]}>
           <View style={[styles.bufferBar, { width: `${safeBuffered * 100}%`, backgroundColor: bufferBg }]} />
           <View style={[styles.fillBar, { width: `${activeProgress * 100}%`, backgroundColor: fillColor }]} />
@@ -91,11 +91,11 @@ export default memo(() => {
       </View>
 
       <View style={styles.metaRow}>
-        <Text style={styles.timeText} size={12} color={theme['c-font-label']}>{displayTime}</Text>
-        <Text style={styles.statusText} size={11} color={theme['c-font-label']} numberOfLines={1}>
+        <Text style={styles.timeText} size={compact ? 11 : 12} color={theme['c-font-label']}>{displayTime}</Text>
+        <Text style={styles.statusText} size={compact ? 10.5 : 11} color={theme['c-font-label']} numberOfLines={1}>
           {statusText || ''}
         </Text>
-        <Text style={styles.timeText} size={12} color={theme['c-font-label']}>{maxPlayTimeStr}</Text>
+        <Text style={styles.timeText} size={compact ? 11 : 12} color={theme['c-font-label']}>{maxPlayTimeStr}</Text>
       </View>
     </View>
   )

@@ -87,15 +87,19 @@ export default memo(({ compact = false }: { compact?: boolean }) => {
   return (
     <View style={compact ? styles.wrapCompact : styles.wrap}>
       <TouchableOpacity
-        style={[styles.badge, { backgroundColor: badgeBg, borderColor: badgeBorder }]}
+        style={[
+          styles.badge,
+          compact ? styles.badgeCompact : null,
+          { backgroundColor: badgeBg, borderColor: badgeBorder },
+        ]}
         activeOpacity={0.68}
         onPress={handleOpen}
       >
-        <Text style={styles.badgeText} size={11} color={textColor} numberOfLines={1}>
+        <Text style={styles.badgeText} size={compact ? 10.5 : 11} color={textColor} numberOfLines={1}>
           {switching ? '切换中…' : quality}
         </Text>
         {rawOnlineMusic && !switching ? (
-          <IonIcon name="chevron-down" rawSize={12} color={textColor} style={styles.chevron} />
+          <IonIcon name="chevron-down" rawSize={compact ? 11 : 12} color={textColor} style={styles.chevron} />
         ) : null}
       </TouchableOpacity>
 
@@ -162,6 +166,11 @@ const styles = createStyle({
     paddingHorizontal: 11,
     borderRadius: 15,
     borderWidth: 1,
+  },
+  badgeCompact: {
+    height: 27,
+    paddingHorizontal: 8,
+    borderRadius: 13.5,
   },
   badgeText: {
     fontWeight: '600',

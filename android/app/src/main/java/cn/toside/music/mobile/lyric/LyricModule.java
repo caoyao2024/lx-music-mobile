@@ -189,32 +189,8 @@ public class LyricModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void setParticleEffect(boolean enabled, Promise promise) {
-    if (lyric != null) lyric.setParticleEffect(enabled);
-    promise.resolve(null);
-  }
-
-  @ReactMethod
-  public void setParticleColorMode(String mode, Promise promise) {
-    if (lyric != null) lyric.setParticleColorMode(mode);
-    promise.resolve(null);
-  }
-
-  @ReactMethod
-  public void setParticleStyle(String style, Promise promise) {
-    if (lyric != null) lyric.setParticleStyle(style);
-    promise.resolve(null);
-  }
-
-  @ReactMethod
-  public void setParticleDensity(int level, Promise promise) {
-    if (lyric != null) lyric.setParticleDensity(level);
-    promise.resolve(null);
-  }
-
-  @ReactMethod
-  public void setParticleSpeed(int level, Promise promise) {
-    if (lyric != null) lyric.setParticleSpeed(level);
+  public void setToggleAnimaStyle(String style, Promise promise) {
+    if (lyric != null) lyric.setToggleAnimaStyle(style);
     promise.resolve(null);
   }
 

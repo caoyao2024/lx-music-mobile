@@ -33,14 +33,8 @@ public class LyricPlayer {
   int startPlayTime = 0;
   // int delay = 0;
   Object tid = null;
-  Object preTid = null;
-  int preSwitchLeadMs = 180;
   boolean tempPause = false;
   boolean tempPaused = false;
-
-  public void setPreSwitchLeadMs(int leadMs) {
-    this.preSwitchLeadMs = Math.max(80, Math.min(300, leadMs));
-  }
 
   LyricPlayer() {
 //    tagRegMap = new HashMap<String, String>();
@@ -83,19 +77,7 @@ public class LyricPlayer {
     tid = Utils.setTimeout(runnable, delay);
   }
 
-  private void startPreTimeout(Runnable runnable, long delay) {
-    if (preTid != null) Utils.clearTimeout(preTid);
-    preTid = Utils.setTimeout(runnable, delay);
-  }
-
-  private void stopPreTimeout() {
-    if (preTid == null) return;
-    Utils.clearTimeout(preTid);
-    preTid = null;
-  }
-
   private void stopTimeout() {
-    stopPreTimeout();
     if (tid == null) return;
     Utils.clearTimeout(tid);
     tid = null;
@@ -343,14 +325,6 @@ public class LyricPlayer {
       // Log.d("Lyric", "delay: " + delay + "  driftTime: " + driftTime);
       if (delay > 0) {
         if (isPlay) {
-          stopPreTimeout();
-          if (delay > 600 && curLineNum + 1 <= maxLine) {
-            final int nextIdx = curLineNum + 1;
-            startPreTimeout(() -> {
-              if (tempPause || !isPlay) return;
-              onPreSwitch(nextIdx);
-            }, delay - preSwitchLeadMs);
-          }
           startTimeout(() -> {
             if (tempPause) {
               tempPaused = true;
@@ -389,8 +363,6 @@ public class LyricPlayer {
   }
 
   public void onPlay(int lineNum) {}
-
-  public void onPreSwitch(int nextLineNum) {}
 
   public void onSetLyric(List lines) {}
 

@@ -46,12 +46,8 @@ export const setSendLyricTextEvent = async(isSend: boolean) => {
  */
 export const showDesktopLyricView = async({
   isShowToggleAnima,
+  toggleAnimaStyle,
   isSingleLine,
-  isParticleEffect,
-  particleColorMode,
-  particleStyle,
-  particleDensity,
-  particleSpeed,
   fontFamily,
   lineSpacing,
   visible,
@@ -70,12 +66,8 @@ export const showDesktopLyricView = async({
   textPositionY,
 }: {
   isShowToggleAnima: boolean
+  toggleAnimaStyle: LX.AppSetting['desktopLyric.toggleAnimaStyle']
   isSingleLine: boolean
-  isParticleEffect: boolean
-  particleColorMode: LX.AppSetting['desktopLyric.particleColorMode']
-  particleStyle: LX.AppSetting['desktopLyric.particleStyle']
-  particleDensity: number
-  particleSpeed: number
   fontFamily: LX.AppSetting['desktopLyric.style.fontFamily']
   lineSpacing: number
   visible: boolean
@@ -96,11 +88,7 @@ export const showDesktopLyricView = async({
   return LyricModule.showDesktopLyric({
     isSingleLine,
     isShowToggleAnima,
-    isParticleEffect,
-    particleColorMode,
-    particleStyle,
-    particleDensity,
-    particleSpeed,
+    toggleAnimaStyle,
     fontFamily,
     lineSpacing,
     visible,
@@ -120,24 +108,8 @@ export const showDesktopLyricView = async({
   })
 }
 
-export const setParticleEffect = async(enabled: boolean): Promise<void> => {
-  return LyricModule.setParticleEffect(enabled)
-}
-
-export const setParticleColorMode = async(mode: LX.AppSetting['desktopLyric.particleColorMode']): Promise<void> => {
-  return LyricModule.setParticleColorMode(mode)
-}
-
-export const setParticleStyle = async(style: LX.AppSetting['desktopLyric.particleStyle']): Promise<void> => {
-  return LyricModule.setParticleStyle(style)
-}
-
-export const setParticleDensity = async(level: number): Promise<void> => {
-  return LyricModule.setParticleDensity(level)
-}
-
-export const setParticleSpeed = async(level: number): Promise<void> => {
-  return LyricModule.setParticleSpeed(level)
+export const setToggleAnimaStyle = async(style: LX.AppSetting['desktopLyric.toggleAnimaStyle']): Promise<void> => {
+  return LyricModule.setToggleAnimaStyle(style)
 }
 
 export const setLineSpacing = async(dp: number): Promise<void> => {

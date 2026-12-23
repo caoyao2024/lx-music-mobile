@@ -27,7 +27,7 @@ const CAR_PLAY_MODES: ReadonlyArray<{
  * 车载播放页快捷操作条：
  * - 音质切换胶囊 + 3 枚现代毛玻璃纯图标圆形按钮（播放顺序单键切换 / 不喜欢 / 换源）
  */
-export default memo(({ inlineQuality = true }: { inlineQuality?: boolean }) => {
+export default memo(({ inlineQuality = true, compact = false }: { inlineQuality?: boolean, compact?: boolean }) => {
   const playMusicInfo = usePlayMusicInfo()
   const togglePlayMethod = useSettingValue('player.togglePlayMethod')
   const theme = useTheme()
@@ -68,18 +68,26 @@ export default memo(({ inlineQuality = true }: { inlineQuality?: boolean }) => {
   const glassBorder = isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(15, 23, 42, 0.12)'
   const iconColor = isDark ? 'rgba(255, 255, 255, 0.90)' : theme['c-font']
 
+  const btnSize = compact ? 33 : 38
+  const btnShape = {
+    width: btnSize,
+    height: btnSize,
+    borderRadius: btnSize / 2,
+  }
+  const iconSize = compact ? 16 : 18
+
   return (
     <View style={styles.container}>
-      {!inlineQuality ? <QualityBadge /> : null}
-      <View style={styles.row}>
-        {inlineQuality ? <QualityBadge compact /> : null}
+      {!inlineQuality ? <QualityBadge compact={compact} /> : null}
+      <View style={[styles.row, { marginTop: compact ? 7 : 10, gap: compact ? 7 : 10 }]}>
+        {inlineQuality ? <QualityBadge compact={compact} /> : null}
         <TouchableOpacity
-          style={[styles.iconBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+          style={[styles.iconBtn, btnShape, { backgroundColor: glassBg, borderColor: glassBorder }]}
           activeOpacity={0.68}
           onPress={handleCycleMode}
           accessibilityLabel={currentModeInfo.label}
         >
-          <IonIcon name={currentModeInfo.icon} rawSize={19} color={theme['c-primary-font']} />
+          <IonIcon name={currentModeInfo.icon} rawSize={iconSize + 1} color={theme['c-primary-font']} />
           {currentModeInfo.singleBadge ? (
             <View style={[styles.singleDot, { backgroundColor: theme['c-primary'] }]}>
               <Text style={styles.singleDotText} size={8} color="#FFFFFF">1</Text>
@@ -89,20 +97,20 @@ export default memo(({ inlineQuality = true }: { inlineQuality?: boolean }) => {
         {hasMusic ? (
           <>
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+              style={[styles.iconBtn, btnShape, { backgroundColor: glassBg, borderColor: glassBorder }]}
               activeOpacity={0.68}
               onPress={handleDislike}
               accessibilityLabel="不喜欢"
             >
-              <IonIcon name="heart-dislike-outline" rawSize={18} color={iconColor} />
+              <IonIcon name="heart-dislike-outline" rawSize={iconSize} color={iconColor} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.iconBtn, { backgroundColor: glassBg, borderColor: theme['c-primary-alpha-400'] }]}
+              style={[styles.iconBtn, btnShape, { backgroundColor: glassBg, borderColor: theme['c-primary-alpha-400'] }]}
               activeOpacity={0.68}
               onPress={handleToggleSource}
               accessibilityLabel="换源"
             >
-              <IonIcon name="swap-horizontal" rawSize={18} color={theme['c-primary-font']} />
+              <IonIcon name="swap-horizontal" rawSize={iconSize} color={theme['c-primary-font']} />
             </TouchableOpacity>
           </>
         ) : null}
@@ -122,18 +130,14 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    flexWrap: 'wrap',
-    marginTop: 10,
-    gap: 10,
+    flexWrap: 'nowrap',
   },
   iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    flexShrink: 0,
   },
   singleDot: {
     position: 'absolute',

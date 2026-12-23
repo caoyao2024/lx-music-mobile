@@ -267,34 +267,14 @@ declare global {
       'desktopLyric.showToggleAnima': boolean
 
       /**
+       * 桌面歌词切换动效风格
+       */
+      'desktopLyric.toggleAnimaStyle': 'spring_up' | 'blur_fade' | 'flip_3d' | 'wipe_reveal' | 'zoom_pop' | 'slide_horizontal' | 'none'
+
+      /**
        * 应用在前台打开时自动隐藏桌面悬浮歌词（切至桌面或其他应用时自动显示）
        */
       'desktopLyric.hideInForeground': boolean
-
-      /**
-       * 桌面悬浮歌词是否启用文本粒子动效
-       */
-      'desktopLyric.particleEffect': boolean
-
-      /**
-       * 桌面悬浮歌词粒子配色模式（跟随歌词颜色 / 多彩流光）
-       */
-      'desktopLyric.particleColorMode': 'theme' | 'colorful'
-
-      /**
-       * 桌面悬浮歌词粒子动效风格（粒子汇聚-散乱聚拢成字 / 粒子替换-上句变下句）
-       */
-      'desktopLyric.particleStyle': 'converge' | 'morph'
-
-      /**
-       * 桌面悬浮歌词粒子密度（1-5，默认 2 较疏车机推荐）
-       */
-      'desktopLyric.particleDensity': number
-
-      /**
-       * 桌面悬浮歌词粒子动画速度（1-5，默认 3 适中）
-       */
-      'desktopLyric.particleSpeed': number
 
       /**
        * 桌面歌词窗口x坐标

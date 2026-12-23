@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, type LayoutChangeEvent, View } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useIsPlay, usePlayerMusicInfo } from '@/store/player/hook'
 import { useWindowSize } from '@/utils/hooks'
@@ -19,6 +19,7 @@ export default ({ componentId }: { componentId: string }) => {
   const isDark = theme.isDark
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
+  const [boxSize, setBoxSize] = useState({ width: 0, height: 0 })
 
   const [animated, setAnimated] = useState(!!commonState.componentIds.playDetail)
   const [pic, setPic] = useState(musicInfo.pic)
@@ -41,15 +42,28 @@ export default ({ componentId }: { componentId: string }) => {
     setAnimated(true)
   })
 
+  const handleLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout
+    const w = Math.round(width)
+    const h = Math.round(height)
+    setBoxSize(prev => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
+  }, [])
+
+  const compact = (boxSize.width > 0 ? boxSize.width : winWidth) < 420 || (boxSize.height > 0 ? boxSize.height : winHeight) < 320
+
   const imgWidth = useMemo(() => {
-    return Math.max(150, Math.min(winWidth * 0.72, (winHeight - statusBarHeight - HEADER_HEIGHT) * 0.42))
-  }, [statusBarHeight, winHeight, winWidth])
+    const availW = boxSize.width > 0 ? boxSize.width - 32 : winWidth * 0.72
+    const availH = boxSize.height > 0
+      ? boxSize.height - (compact ? 62 : 76)
+      : (winHeight - statusBarHeight - HEADER_HEIGHT - 200) * 0.72
+    return Math.floor(Math.max(100, Math.min(availW * 0.72, availH, compact ? 186 : 230)))
+  }, [boxSize.height, boxSize.width, compact, statusBarHeight, winHeight, winWidth])
 
   const frameBorder = isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(15, 23, 42, 0.10)'
   const frameBg = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.7)'
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleLayout}>
       <Animated.View
         style={[
           styles.content,
@@ -58,7 +72,7 @@ export default ({ componentId }: { componentId: string }) => {
             height: imgWidth,
             borderColor: frameBorder,
             backgroundColor: frameBg,
-            elevation: animated ? 14 : 0,
+            elevation: animated ? 12 : 0,
             transform: [{ scale: scaleAnim }],
           },
         ]}
@@ -73,8 +87,8 @@ export default ({ componentId }: { componentId: string }) => {
           }}
         />
       </Animated.View>
-      <View style={styles.actionsWrap}>
-        <CoverActions inlineQuality />
+      <View style={[styles.actionsWrap, { marginTop: compact ? 6 : 10 }]}>
+        <CoverActions inlineQuality compact={compact} />
       </View>
     </View>
   )
@@ -96,7 +110,6 @@ const styles = createStyle({
     justifyContent: 'center',
   },
   actionsWrap: {
-    marginTop: 10,
     width: '100%',
   },
 })

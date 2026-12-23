@@ -23,7 +23,6 @@ public class Lyric extends LyricPlayer {
   ReactApplicationContext reactAppContext;
 
   boolean isRunPlayer = false;
-  // String lastText = "LX Music ^-^";
   int lastLine = 0;
   List lines = new ArrayList();
   boolean isShowTranslation;
@@ -31,16 +30,11 @@ public class Lyric extends LyricPlayer {
   boolean isShowLyricView = false;
   boolean isSendLyricTextEvent = false;
   boolean isScreenOff = false;
-  boolean isParticleEffect = false;
   boolean isOverlayVisible = true;
   int maxLineNum = 2;
-  int preSwitchedLine = -1;
   float bgAlpha = 0.35f;
-  String particleColorMode = "colorful";
-  String particleStyle = ParticleLyricView.STYLE_CONVERGE;
-  int particleDensity = 2;
-  int particleSpeed = 3;
-  String fontFamily = ParticleLyricView.FONT_HARMONY;
+  String toggleAnimaStyle = LyricSwitchView.ANIMA_SPRING_UP;
+  String fontFamily = Utils.FONT_HARMONY;
   float lineSpacingDp = 6f;
   String lyricText = "";
   String translationText = "";
@@ -52,7 +46,6 @@ public class Lyric extends LyricPlayer {
     this.isShowRoma = isShowRoma;
     this.playbackRate = playbackRate;
     registerScreenBroadcastReceiver();
-    // checkA2DPConnection(reactContext);
   }
 
   private void registerScreenBroadcastReceiver() {
@@ -85,16 +78,15 @@ public class Lyric extends LyricPlayer {
   private boolean isDisableAutoPause() {
     return !isRunPlayer || isSendLyricTextEvent;
   }
+
   private void handleScreenOff() {
     isScreenOff = true;
-    preSwitchedLine = -1;
     if (isDisableAutoPause()) return;
     setTempPause(true);
   }
 
   private void handleScreenOn() {
     isScreenOff = false;
-    preSwitchedLine = -1;
     if (isDisableAutoPause()) return;
     if (lyricView == null) lyricView = new LyricView(reactAppContext, lyricEvent);
     lyricView.runOnMain(() -> {
@@ -124,8 +116,8 @@ public class Lyric extends LyricPlayer {
     return upcoming;
   }
 
-  private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics, ArrayList<String> upcomingLyrics, boolean updateOverlay) {
-    if (updateOverlay && isShowLyricView && !isScreenOff && lyricView != null) {
+  private void setCurrentLyric(String lyric, ArrayList<String> extendedLyrics, ArrayList<String> upcomingLyrics) {
+    if (isShowLyricView && !isScreenOff && lyricView != null) {
       lyricView.setLyric(lyric, extendedLyrics, upcomingLyrics);
     }
     if (isSendLyricTextEvent) {
@@ -138,17 +130,15 @@ public class Lyric extends LyricPlayer {
 
   private void handleGetCurrentLyric(int lineNum) {
     lastLine = lineNum;
-    boolean alreadyPreSwitched = (preSwitchedLine == lineNum && lineNum >= 0);
-    preSwitchedLine = -1;
     if (lineNum >= 0 && lineNum < lines.size()) {
       HashMap line = (HashMap) lines.get(lineNum);
       if (line != null) {
         ArrayList<String> upcoming = collectUpcomingLines(lineNum);
-        setCurrentLyric((String) line.get("text"), (ArrayList<String>) line.get("extendedLyrics"), upcoming, !alreadyPreSwitched);
+        setCurrentLyric((String) line.get("text"), (ArrayList<String>) line.get("extendedLyrics"), upcoming);
         return;
       }
     }
-    setCurrentLyric("", new ArrayList<>(0), new ArrayList<>(0), true);
+    setCurrentLyric("", new ArrayList<>(0), new ArrayList<>(0));
   }
 
   public void setSendLyricTextEvent(boolean isSend) {
@@ -172,27 +162,11 @@ public class Lyric extends LyricPlayer {
       } else {
         options.putDouble("bgAlpha", bgAlpha);
       }
-      if (options.containsKey("particleColorMode")) {
-        particleColorMode = options.getString("particleColorMode", particleColorMode);
+      if (options.containsKey("toggleAnimaStyle")) {
+        toggleAnimaStyle = LyricSwitchView.normalizeAnimaType(options.getString("toggleAnimaStyle", toggleAnimaStyle));
       } else {
-        options.putString("particleColorMode", particleColorMode);
+        options.putString("toggleAnimaStyle", toggleAnimaStyle);
       }
-      if (options.containsKey("particleStyle")) {
-        particleStyle = options.getString("particleStyle", particleStyle);
-      } else {
-        options.putString("particleStyle", particleStyle);
-      }
-      if (options.containsKey("particleDensity")) {
-        particleDensity = (int) options.getDouble("particleDensity", particleDensity);
-      } else {
-        options.putDouble("particleDensity", particleDensity);
-      }
-      if (options.containsKey("particleSpeed")) {
-        particleSpeed = (int) options.getDouble("particleSpeed", particleSpeed);
-      } else {
-        options.putDouble("particleSpeed", particleSpeed);
-      }
-      setPreSwitchLeadMs(ParticleLyricView.preSwitchLeadForSpeed(particleSpeed));
       if (options.containsKey("fontFamily")) {
         fontFamily = options.getString("fontFamily", fontFamily);
       } else {
@@ -203,11 +177,6 @@ public class Lyric extends LyricPlayer {
       } else {
         options.putDouble("lineSpacing", lineSpacingDp);
       }
-      if (options.containsKey("isParticleEffect")) {
-        isParticleEffect = options.getBoolean("isParticleEffect", isParticleEffect);
-      } else {
-        options.putBoolean("isParticleEffect", isParticleEffect);
-      }
       if (options.containsKey("visible")) {
         isOverlayVisible = options.getBoolean("visible", isOverlayVisible);
       } else {
@@ -216,11 +185,7 @@ public class Lyric extends LyricPlayer {
     }
     if (isShowLyricView) {
       if (lyricView != null) {
-        lyricView.setParticleEffect(isParticleEffect);
-        lyricView.setParticleColorMode(particleColorMode);
-        lyricView.setParticleStyle(particleStyle);
-        lyricView.setParticleDensity(particleDensity);
-        lyricView.setParticleSpeed(particleSpeed);
+        lyricView.setToggleAnimaStyle(toggleAnimaStyle);
         lyricView.setFontFamily(fontFamily);
         lyricView.setLineSpacing(lineSpacingDp);
         lyricView.setBgAlpha(bgAlpha);
@@ -249,7 +214,6 @@ public class Lyric extends LyricPlayer {
   public void hideDesktopLyric() {
     if (!isShowLyricView) return;
     isShowLyricView = false;
-    preSwitchedLine = -1;
     pausePlayer();
     if (lyricView != null) {
       lyricView.destroy();
@@ -275,19 +239,7 @@ public class Lyric extends LyricPlayer {
   @Override
   public void onSetLyric(List lines) {
     this.lines = lines;
-    preSwitchedLine = -1;
     handleGetCurrentLyric(-1);
-  }
-
-  @Override
-  public void onPreSwitch(int nextLineNum) {
-    if (!isShowLyricView || !isParticleEffect || isScreenOff || lyricView == null) return;
-    if (nextLineNum < 0 || nextLineNum >= lines.size()) return;
-    HashMap nextLine = (HashMap) lines.get(nextLineNum);
-    if (nextLine == null) return;
-    preSwitchedLine = nextLineNum;
-    ArrayList<String> upcoming = collectUpcomingLines(nextLineNum);
-    lyricView.setLyric((String) nextLine.get("text"), (ArrayList<String>) nextLine.get("extendedLyrics"), upcoming);
   }
 
   @Override
@@ -296,7 +248,6 @@ public class Lyric extends LyricPlayer {
   }
 
   public void pauseLyric() {
-    preSwitchedLine = -1;
     pause();
     if (!isRunPlayer) return;
     handleGetCurrentLyric(-1);
@@ -336,6 +287,12 @@ public class Lyric extends LyricPlayer {
     lyricView.setShowToggleAnima(showToggleAnima);
   }
 
+  public void setToggleAnimaStyle(String style) {
+    this.toggleAnimaStyle = LyricSwitchView.normalizeAnimaType(style);
+    if (lyricView == null) return;
+    lyricView.setToggleAnimaStyle(this.toggleAnimaStyle);
+  }
+
   public void toggleTranslation(boolean isShowTranslation) {
     this.isShowTranslation = isShowTranslation;
     refreshLyric();
@@ -370,37 +327,6 @@ public class Lyric extends LyricPlayer {
   public void setLyricTextPosition(String positionX, String positionY) {
     if (lyricView == null) return;
     lyricView.setLyricTextPosition(positionX, positionY);
-  }
-
-  public void setParticleEffect(boolean enabled) {
-    this.isParticleEffect = enabled;
-    if (lyricView == null) return;
-    lyricView.setParticleEffect(enabled);
-  }
-
-  public void setParticleColorMode(String mode) {
-    this.particleColorMode = mode;
-    if (lyricView == null) return;
-    lyricView.setParticleColorMode(mode);
-  }
-
-  public void setParticleStyle(String style) {
-    this.particleStyle = style;
-    if (lyricView == null) return;
-    lyricView.setParticleStyle(style);
-  }
-
-  public void setParticleDensity(int level) {
-    this.particleDensity = Math.max(1, Math.min(5, level));
-    if (lyricView == null) return;
-    lyricView.setParticleDensity(this.particleDensity);
-  }
-
-  public void setParticleSpeed(int level) {
-    this.particleSpeed = Math.max(1, Math.min(5, level));
-    setPreSwitchLeadMs(ParticleLyricView.preSwitchLeadForSpeed(this.particleSpeed));
-    if (lyricView == null) return;
-    lyricView.setParticleSpeed(this.particleSpeed);
   }
 
   public void setLineSpacing(float dp) {

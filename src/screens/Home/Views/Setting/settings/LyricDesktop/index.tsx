@@ -4,12 +4,7 @@ import Section from '../../components/Section'
 import IsShowLyric from './IsShowLyric'
 import IsLockLyric from './IsLockLyric'
 import IsHideInForeground from './IsHideInForeground'
-import IsParticleEffect from './IsParticleEffect'
-import ParticleStyle from './ParticleStyle'
-import ParticleColorMode from './ParticleColorMode'
-import ParticleDensity from './ParticleDensity'
-import ParticleSpeed from './ParticleSpeed'
-import IsShowToggleAnima from './IsShowToggleAnima'
+import ToggleAnimaStyle from './ToggleAnimaStyle'
 import IsSingleLine from './IsSingleLine'
 import FontFamily from './FontFamily'
 import TextSize from './TextSize'
@@ -31,12 +26,7 @@ export default memo(() => {
       <IsShowLyric />
       <IsLockLyric />
       <IsHideInForeground />
-      <IsParticleEffect />
-      <ParticleStyle />
-      <ParticleColorMode />
-      <ParticleDensity />
-      <ParticleSpeed />
-      <IsShowToggleAnima />
+      <ToggleAnimaStyle />
       <IsSingleLine />
       <Theme />
       <FontFamily />

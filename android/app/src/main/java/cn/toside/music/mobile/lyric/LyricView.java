@@ -41,7 +41,6 @@ import java.util.regex.Pattern;
 public class LyricView extends Activity implements View.OnTouchListener {
   FrameLayout overlayContainer = null;
   LyricSwitchView textView = null;
-  ParticleLyricView particleView = null;
   WindowManager windowManager = null;
   WindowManager.LayoutParams layoutParams = null;
   final private ReactApplicationContext reactContext;
@@ -61,13 +60,9 @@ public class LyricView extends Activity implements View.OnTouchListener {
 
   private boolean isLock = false;
   private boolean isSingleLine = false;
-  private boolean isShowToggleAnima = false;
-  private boolean isParticleEffect = false;
-  private boolean isColorfulParticles = true;
-  private String particleStyle = ParticleLyricView.STYLE_CONVERGE;
-  private int particleDensity = 2;
-  private int particleSpeed = 3;
-  private String fontFamily = ParticleLyricView.FONT_HARMONY;
+  private boolean isShowToggleAnima = true;
+  private String toggleAnimaStyle = LyricSwitchView.ANIMA_SPRING_UP;
+  private String fontFamily = Utils.FONT_HARMONY;
   private float lineSpacingDp = 6f;
   private boolean isOverlayVisible = true;
   private String unplayColor = "#5CE1E6";
@@ -159,30 +154,17 @@ public class LyricView extends Activity implements View.OnTouchListener {
     return true;
   }
 
-  private TextPaint getActivePaint() {
-    if (isParticleEffect && particleView != null) {
-      return particleView.getPaint();
-    }
-    if (textView != null) {
-      return textView.getPaint();
-    }
-    return null;
-  }
-
   private void setLayoutParamsHeight() {
     if (overlayContainer == null || layoutParams == null) return;
     float density = reactContext.getResources().getDisplayMetrics().density;
-    TextPaint paint = getActivePaint();
+    TextPaint paint = textView != null ? textView.getPaint() : null;
     int lineHeight = paint != null ? paint.getFontMetricsInt(null) : Math.round(32f * density);
     int lineSpacing = Math.round(Math.max(0f, lineSpacingDp) * density);
-    int verticalPad = Math.round((isParticleEffect ? 24f : 18f) * density);
+    int verticalPad = Math.round(20f * density);
     int effectiveLines = isSingleLine ? 1 : Math.max(1, maxLineNum);
-    int height = lineHeight * effectiveLines + lineSpacing * Math.max(0, effectiveLines - 1) + verticalPad + Math.round(6f * density);
+    int height = lineHeight * effectiveLines + lineSpacing * Math.max(0, effectiveLines - 1) + verticalPad + Math.round(8f * density);
     if (maxHeight > 100 && height > maxHeight - 100) height = maxHeight - 100;
     layoutParams.height = height;
-    if (particleView != null) {
-      particleView.setHeight(height);
-    }
     if (textView != null) {
       textView.setHeight(height);
     }
@@ -212,7 +194,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
     int width = (int) (maxWidth * widthPercentage);
     if (layoutParams.width != width) {
       layoutParams.width = width;
-      if (particleView != null) particleView.setWidth(width);
       if (textView != null) textView.setWidth(width);
     }
 
@@ -240,12 +221,10 @@ public class LyricView extends Activity implements View.OnTouchListener {
     isLock = options.getBoolean("isLock", isLock);
     isSingleLine = options.getBoolean("isSingleLine", isSingleLine);
     isShowToggleAnima = options.getBoolean("isShowToggleAnima", isShowToggleAnima);
-    isParticleEffect = options.getBoolean("isParticleEffect", isParticleEffect);
-    String colorMode = options.getString("particleColorMode", isColorfulParticles ? "colorful" : "theme");
-    isColorfulParticles = !"theme".equalsIgnoreCase(colorMode);
-    particleStyle = options.getString("particleStyle", particleStyle);
-    particleDensity = (int) options.getDouble("particleDensity", particleDensity);
-    particleSpeed = (int) options.getDouble("particleSpeed", particleSpeed);
+    toggleAnimaStyle = LyricSwitchView.normalizeAnimaType(options.getString("toggleAnimaStyle", toggleAnimaStyle));
+    if (LyricSwitchView.ANIMA_NONE.equals(toggleAnimaStyle)) {
+      isShowToggleAnima = false;
+    }
     fontFamily = options.getString("fontFamily", fontFamily);
     lineSpacingDp = (float) options.getDouble("lineSpacing", lineSpacingDp);
     isOverlayVisible = options.getBoolean("visible", isOverlayVisible);
@@ -354,7 +333,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
   }
 
   /**
-   * 为经典模式构建多行富文本：首行高亮加粗，后续翻译/下句以柔和未播放色和 0.85x 字号呈现
+   * 构建多行富文本：首行高亮加粗，后续翻译/下句以柔和未播放色和 0.86x 字号呈现
    */
   private CharSequence buildStyledClassicText(String primary, List<String> secondaryLines) {
     String base = primary == null ? "" : primary;
@@ -405,7 +384,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
       } else {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(12f * density);
+        bg.setCornerRadius(14f * density);
         bg.setColor(Color.argb(bgA, 12, 14, 18));
         overlayContainer.setBackground(bg);
       }
@@ -415,7 +394,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
       }
       GradientDrawable bg = new GradientDrawable();
       bg.setShape(GradientDrawable.RECTANGLE);
-      bg.setCornerRadius(12f * density);
+      bg.setCornerRadius(14f * density);
       bg.setColor(Color.argb(bgA, 12, 14, 18));
       // 解锁拖动模式给予柔和边框提示，即便 bgAlpha=0 也能准确按住拖动
       bg.setStroke(Math.max(1, Math.round(1.2f * density)), Color.argb(120, 255, 255, 255));
@@ -427,73 +406,39 @@ public class LyricView extends Activity implements View.OnTouchListener {
     if (overlayContainer == null) return;
     overlayContainer.removeAllViews();
     textView = null;
-    particleView = null;
 
     int vis = isOverlayVisible ? View.VISIBLE : View.GONE;
     List<String> secondaryLines = buildSecondaryLines(currentExtendedLyrics, currentUpcomingLyrics);
     int grav = resolveGravity();
+    float density = reactContext.getResources().getDisplayMetrics().density;
 
-    if (isParticleEffect) {
-      particleView = new ParticleLyricView(reactContext);
-      particleView.setVisibility(vis);
-      particleView.setTextColor(parseColor(playedColor));
-      particleView.setSecondaryTextColor(parseColor(unplayColor));
-      particleView.setShadowColor(parseColor(shadowColor));
-      particleView.setColorful(isColorfulParticles);
-      particleView.setStyle(particleStyle);
-      particleView.setParticleDensity(particleDensity);
-      particleView.setParticleSpeed(particleSpeed);
-      particleView.setFontFamily(fontFamily);
-      particleView.setLineSpacingDp(lineSpacingDp);
-      particleView.setAlpha(alpha);
-      particleView.setTextSize(textSize);
-      particleView.setGravity(grav);
-      particleView.setSingleLine(isSingleLine);
-      particleView.setMaxLines(maxLineNum);
-      if (layoutParams != null) {
-        if (layoutParams.width > 0) particleView.setWidth(layoutParams.width);
-        if (layoutParams.height > 0) particleView.setHeight(layoutParams.height);
-      }
-      overlayContainer.addView(
-        particleView,
-        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-      );
-      particleView.setLyricLines(currentLyric, secondaryLines);
-    } else {
-      float density = reactContext.getResources().getDisplayMetrics().density;
-      textView = new LyricSwitchView(reactContext, isSingleLine, isShowToggleAnima);
-      textView.setVisibility(vis);
-      textView.setText("");
-      textView.setTypeface(ParticleLyricView.loadFont(reactContext, fontFamily));
-      textView.setLineSpacingPx(Math.max(0f, lineSpacingDp) * density);
-      textView.setTextColor(parseColor(playedColor));
-      textView.setShadowColor(parseColor(shadowColor));
-      textView.setAlpha(alpha);
-      textView.setTextSize(textSize);
-      textView.setGravity(grav);
-      if (!isSingleLine) {
-        textView.setMaxLines(maxLineNum);
-      }
-      if (layoutParams != null) {
-        if (layoutParams.width > 0) textView.setWidth(layoutParams.width);
-        if (layoutParams.height > 0) textView.setHeight(layoutParams.height);
-      }
-      overlayContainer.addView(
-        textView,
-        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-      );
-      textView.setText(buildStyledClassicText(currentLyric, secondaryLines));
+    textView = new LyricSwitchView(reactContext, isSingleLine, isShowToggleAnima, toggleAnimaStyle);
+    textView.setVisibility(vis);
+    textView.setTypeface(Utils.loadFont(reactContext, fontFamily));
+    textView.setLineSpacingPx(Math.max(0f, lineSpacingDp) * density);
+    textView.setTextColor(parseColor(playedColor));
+    textView.setShadowColor(parseColor(shadowColor));
+    textView.setAlpha(alpha);
+    textView.setTextSize(textSize);
+    textView.setGravity(grav);
+    if (!isSingleLine) {
+      textView.setMaxLines(maxLineNum);
     }
+    if (layoutParams != null) {
+      if (layoutParams.width > 0) textView.setWidth(layoutParams.width);
+      if (layoutParams.height > 0) textView.setHeight(layoutParams.height);
+    }
+    overlayContainer.addView(
+      textView,
+      new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+    );
+    textView.setText(buildStyledClassicText(currentLyric, secondaryLines));
   }
 
   private void renderCurrentLines() {
-    if (overlayContainer == null) return;
+    if (overlayContainer == null || textView == null) return;
     List<String> secondaryLines = buildSecondaryLines(currentExtendedLyrics, currentUpcomingLyrics);
-    if (isParticleEffect && particleView != null) {
-      particleView.setLyricLines(currentLyric, secondaryLines);
-    } else if (textView != null) {
-      textView.setText(buildStyledClassicText(currentLyric, secondaryLines));
-    }
+    textView.setText(buildStyledClassicText(currentLyric, secondaryLines));
   }
 
   private void handleShowLyric() {
@@ -512,7 +457,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       }
       overlayContainer = null;
       textView = null;
-      particleView = null;
     }
 
     overlayContainer = new FrameLayout(reactContext);
@@ -565,65 +509,22 @@ public class LyricView extends Activity implements View.OnTouchListener {
       if (overlayContainer == null) return;
       int vis = visible ? View.VISIBLE : View.GONE;
       overlayContainer.setVisibility(vis);
-      if (particleView != null) {
-        particleView.setVisibility(vis);
-      }
       if (textView != null) {
         textView.setVisibility(vis);
       }
     });
   }
 
-  public void setParticleEffect(boolean enabled) {
+  public void setToggleAnimaStyle(String style) {
     runOnMain(() -> {
-      if (this.isParticleEffect == enabled) return;
-      this.isParticleEffect = enabled;
-      if (overlayContainer == null || windowManager == null) return;
-      attachActiveChildView();
-      setLayoutParamsHeight();
-
-      int maxY = Math.max(0, maxHeight - layoutParams.height);
-      if (layoutParams.y < 0) layoutParams.y = 0;
-      else if (layoutParams.y > maxY) layoutParams.y = maxY;
-
-      safeUpdateViewLayout();
-    });
-  }
-
-  public void setParticleColorMode(String mode) {
-    runOnMain(() -> {
-      this.isColorfulParticles = !"theme".equalsIgnoreCase(mode);
-      if (particleView != null) {
-        particleView.setColorful(this.isColorfulParticles);
-      }
-    });
-  }
-
-  public void setParticleStyle(String style) {
-    runOnMain(() -> {
-      this.particleStyle = ParticleLyricView.STYLE_MORPH.equalsIgnoreCase(style)
-        ? ParticleLyricView.STYLE_MORPH
-        : ParticleLyricView.STYLE_CONVERGE;
-      if (particleView != null) {
-        particleView.setStyle(this.particleStyle);
-      }
-    });
-  }
-
-  public void setParticleDensity(int level) {
-    runOnMain(() -> {
-      this.particleDensity = Math.max(1, Math.min(5, level));
-      if (particleView != null) {
-        particleView.setParticleDensity(this.particleDensity);
-      }
-    });
-  }
-
-  public void setParticleSpeed(int level) {
-    runOnMain(() -> {
-      this.particleSpeed = Math.max(1, Math.min(5, level));
-      if (particleView != null) {
-        particleView.setParticleSpeed(this.particleSpeed);
+      String normalized = LyricSwitchView.normalizeAnimaType(style);
+      this.toggleAnimaStyle = normalized;
+      this.isShowToggleAnima = !LyricSwitchView.ANIMA_NONE.equals(normalized);
+      if (textView != null) {
+        textView.setAnimaType(normalized);
+        if (this.isShowToggleAnima && this.isOverlayVisible) {
+          textView.triggerPreviewAnimation();
+        }
       }
     });
   }
@@ -633,9 +534,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       this.lineSpacingDp = Math.max(0f, Math.min(40f, dp));
       if (overlayContainer == null) return;
       float density = reactContext.getResources().getDisplayMetrics().density;
-      if (particleView != null) {
-        particleView.setLineSpacingDp(this.lineSpacingDp);
-      }
       if (textView != null) {
         textView.setLineSpacingPx(this.lineSpacingDp * density);
       }
@@ -648,13 +546,10 @@ public class LyricView extends Activity implements View.OnTouchListener {
 
   public void setFontFamily(String family) {
     runOnMain(() -> {
-      this.fontFamily = family == null ? ParticleLyricView.FONT_HARMONY : family;
+      this.fontFamily = family == null ? Utils.FONT_HARMONY : family;
       if (overlayContainer == null) return;
-      if (particleView != null) {
-        particleView.setFontFamily(this.fontFamily);
-      }
       if (textView != null) {
-        textView.setTypeface(ParticleLyricView.loadFont(reactContext, this.fontFamily));
+        textView.setTypeface(Utils.loadFont(reactContext, this.fontFamily));
       }
       setLayoutParamsHeight();
       safeUpdateViewLayout();
@@ -673,9 +568,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
     runOnMain(() -> {
       this.maxLineNum = Math.max(1, maxLineNum);
       if (overlayContainer == null) return;
-      if (particleView != null) {
-        particleView.setMaxLines(this.maxLineNum);
-      }
       if (textView != null && !isSingleLine) {
         textView.setMaxLines(this.maxLineNum);
       }
@@ -697,7 +589,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       widthPercentage = width / 100f;
       if (overlayContainer == null || layoutParams == null) return;
       layoutParams.width = (int) (maxWidth * widthPercentage);
-      if (particleView != null) particleView.setWidth(layoutParams.width);
       if (textView != null) textView.setWidth(layoutParams.width);
 
       int maxX = Math.max(0, maxWidth - layoutParams.width);
@@ -784,13 +675,7 @@ public class LyricView extends Activity implements View.OnTouchListener {
       this.playedColor = playedColor;
       this.shadowColor = shadowColor;
       int pColor = parseColor(playedColor);
-      int uColor = parseColor(unplayColor);
       int sColor = parseColor(shadowColor);
-      if (particleView != null) {
-        particleView.setTextColor(pColor);
-        particleView.setSecondaryTextColor(uColor);
-        particleView.setShadowColor(sColor);
-      }
       if (textView != null) {
         textView.setTextColor(pColor);
         textView.setShadowColor(sColor);
@@ -805,9 +690,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       this.textY = textY;
       if (windowManager == null || overlayContainer == null) return;
       int grav = resolveGravity();
-      if (particleView != null) {
-        particleView.setGravity(grav);
-      }
       if (textView != null) {
         textView.setGravity(grav);
       }
@@ -818,7 +700,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
   public void setAlpha(float alpha) {
     runOnMain(() -> {
       this.alpha = clamp01(alpha);
-      if (particleView != null) particleView.setAlpha(this.alpha);
       if (textView != null) textView.setAlpha(this.alpha);
     });
   }
@@ -846,7 +727,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
     runOnMain(() -> {
       this.textSize = size;
       if (windowManager == null || overlayContainer == null) return;
-      if (particleView != null) particleView.setTextSize(size);
       if (textView != null) textView.setTextSize(size);
       setLayoutParamsHeight();
       safeUpdateViewLayout();
@@ -863,7 +743,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       }
       overlayContainer = null;
       textView = null;
-      particleView = null;
       removeOrientationEvent();
     });
   }
@@ -878,7 +757,6 @@ public class LyricView extends Activity implements View.OnTouchListener {
       }
       overlayContainer = null;
       textView = null;
-      particleView = null;
       removeOrientationEvent();
       windowManager = null;
       layoutParams = null;

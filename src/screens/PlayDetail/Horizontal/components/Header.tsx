@@ -34,7 +34,7 @@ const SOURCE_LABELS: Record<string, string> = {
  * - 左侧：圆角返回收起按钮 + 当前来源平台徽章
  * - 右侧：桌面悬浮歌词 / 定时关闭 / 添加歌单 / 评论 / 播放设置（统一 40dp 触控玻璃圆钮）
  */
-export default memo(() => {
+export default memo(({ compact = false }: { compact?: boolean }) => {
   const theme = useTheme()
   const isDark = theme.isDark
   const playMusicInfo = usePlayMusicInfo()
@@ -56,6 +56,14 @@ export default memo(() => {
   const activeBg = theme['c-primary-alpha-800']
   const activeBorder = theme['c-primary-alpha-300']
   const iconColor = isDark ? 'rgba(255, 255, 255, 0.90)' : theme['c-font']
+
+  const btnSize = compact ? 35 : 40
+  const btnStyle = {
+    width: btnSize,
+    height: btnSize,
+    borderRadius: btnSize / 2,
+  }
+  const headerH = compact ? 42 : HEADER_HEIGHT
 
   const handleBack = () => {
     void pop(commonState.componentIds.playDetail!)
@@ -87,30 +95,31 @@ export default memo(() => {
   }
 
   return (
-    <View style={[styles.wrapper, { height: HEADER_HEIGHT }]} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
-      <View style={styles.leftGroup}>
+    <View style={[styles.wrapper, { height: headerH, paddingHorizontal: compact ? 14 : 22 }]} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
+      <View style={[styles.leftGroup, { gap: compact ? 8 : 12 }]}>
         <TouchableOpacity
           onPress={handleBack}
           activeOpacity={0.68}
-          style={[styles.glassBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+          style={[styles.glassBtn, btnStyle, { backgroundColor: glassBg, borderColor: glassBorder }]}
         >
-          <IonIcon name="chevron-down" rawSize={22} color={iconColor} />
+          <IonIcon name="chevron-down" rawSize={compact ? 20 : 22} color={iconColor} />
         </TouchableOpacity>
         {sourceLabel ? (
-          <View style={[styles.sourcePill, { backgroundColor: glassBg, borderColor: glassBorder }]}>
+          <View style={[styles.sourcePill, { height: compact ? 26 : 30, backgroundColor: glassBg, borderColor: glassBorder }]}>
             <View style={[styles.sourceDot, { backgroundColor: theme['c-primary'] }]} />
-            <Text size={12} color={theme['c-font-label']}>{sourceLabel}</Text>
+            <Text size={compact ? 11 : 12} color={theme['c-font-label']}>{sourceLabel}</Text>
           </View>
         ) : null}
       </View>
 
-      <View style={styles.rightGroup}>
+      <View style={[styles.rightGroup, { gap: compact ? 8 : 10 }]}>
         <TouchableOpacity
           onPress={handleToggleLyric}
           onLongPress={handleToggleLyricLock}
           activeOpacity={0.68}
           style={[
             styles.lyricPill,
+            btnStyle,
             {
               backgroundColor: enabledLyric ? activeBg : glassBg,
               borderColor: enabledLyric ? activeBorder : glassBorder,
@@ -119,7 +128,7 @@ export default memo(() => {
         >
           <Text
             style={styles.lyricLabel}
-            size={13}
+            size={compact ? 12 : 13}
             color={enabledLyric ? theme['c-primary-font'] : iconColor}
           >
             词
@@ -131,37 +140,38 @@ export default memo(() => {
           activeOpacity={0.68}
           style={[
             styles.glassBtn,
+            btnStyle,
             {
               backgroundColor: timeInfo.active ? activeBg : glassBg,
               borderColor: timeInfo.active ? activeBorder : glassBorder,
             },
           ]}
         >
-          <IonIcon name="timer-outline" rawSize={20} color={timeInfo.active ? theme['c-primary-font'] : iconColor} />
+          <IonIcon name="timer-outline" rawSize={compact ? 18 : 20} color={timeInfo.active ? theme['c-primary-font'] : iconColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleAddMusic}
           activeOpacity={0.68}
-          style={[styles.glassBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+          style={[styles.glassBtn, btnStyle, { backgroundColor: glassBg, borderColor: glassBorder }]}
         >
-          <IonIcon name="add-circle-outline" rawSize={21} color={iconColor} />
+          <IonIcon name="add-circle-outline" rawSize={compact ? 19 : 21} color={iconColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleOpenComments}
           activeOpacity={0.68}
-          style={[styles.glassBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+          style={[styles.glassBtn, btnStyle, { backgroundColor: glassBg, borderColor: glassBorder }]}
         >
-          <IonIcon name="chatbubble-ellipses-outline" rawSize={19} color={iconColor} />
+          <IonIcon name="chatbubble-ellipses-outline" rawSize={compact ? 17 : 19} color={iconColor} />
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => { popupRef.current?.show() }}
           activeOpacity={0.68}
-          style={[styles.glassBtn, { backgroundColor: glassBg, borderColor: glassBorder }]}
+          style={[styles.glassBtn, btnStyle, { backgroundColor: glassBg, borderColor: glassBorder }]}
         >
-          <IonIcon name="options-outline" rawSize={20} color={iconColor} />
+          <IonIcon name="options-outline" rawSize={compact ? 18 : 20} color={iconColor} />
         </TouchableOpacity>
       </View>
 

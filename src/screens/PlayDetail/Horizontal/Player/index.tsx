@@ -5,11 +5,20 @@ import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import CarProgressBar from '../../components/CarProgressBar'
 import ControlBtn from './ControlBtn'
 
-export default memo(() => {
+export default memo(({ compact = false }: { compact?: boolean }) => {
   return (
-    <View style={styles.container} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}>
-      <CarProgressBar />
-      <ControlBtn />
+    <View
+      style={[
+        styles.container,
+        {
+          marginTop: compact ? 8 : 12,
+          paddingHorizontal: compact ? 4 : 8,
+        },
+      ]}
+      nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
+    >
+      <CarProgressBar compact={compact} />
+      <ControlBtn compact={compact} />
     </View>
   )
 })
@@ -17,7 +26,5 @@ export default memo(() => {
 const styles = createStyle({
   container: {
     width: '100%',
-    marginTop: 14,
-    paddingHorizontal: 8,
   },
 })

@@ -1,5 +1,5 @@
-import { memo, useEffect } from 'react'
-import { View, AppState } from 'react-native'
+import { memo, useCallback, useEffect, useState } from 'react'
+import { View, AppState, type LayoutChangeEvent } from 'react-native'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 
 import Header from './components/Header'
@@ -14,10 +14,15 @@ import { createStyle } from '@/utils/tools'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { useTheme } from '@/store/theme/hook'
 
-export default memo(({ componentId }: { componentId: string }) => {
+export default memo(({ componentId, viewportWidth, viewportHeight }: {
+  componentId: string
+  viewportWidth: number
+  viewportHeight: number
+}) => {
   const statusBarHeight = useStatusbarHeight()
   const theme = useTheme()
   const isDark = theme.isDark
+  const [consoleSize, setConsoleSize] = useState({ width: 0, height: 0 })
 
   useEffect(() => {
     setComponentId(COMPONENT_IDS.playDetail, componentId)
@@ -34,7 +39,7 @@ export default memo(({ componentId }: { componentId: string }) => {
     })
 
     const handleComponentIdsChange = (ids: CommonState['componentIds']) => {
-      if (ids.comment) screenUnkeepAwake()
+      if (ids.comment) screenkeepAwake()
       else if (AppState.currentState == 'active') screenkeepAwake()
     }
 
@@ -48,18 +53,65 @@ export default memo(({ componentId }: { componentId: string }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const handleConsoleLayout = useCallback((e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout
+    const w = Math.round(width)
+    const h = Math.round(height)
+    setConsoleSize(prev => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
+  }, [])
+
+  // 比亚迪七分屏（或较矮横屏窗口）自动切换为紧凑比例，防止封面过大与底部按钮被裁切
+  const compact = viewportWidth < 880 || viewportHeight < 560
+  const leftRatio = compact ? 0.46 : 0.42
+
+  const effectiveConsoleWidth = consoleSize.width > 0 ? consoleSize.width : Math.round(viewportWidth * leftRatio) - (compact ? 24 : 36)
+  const effectiveConsoleHeight = consoleSize.height > 0 ? consoleSize.height : Math.max(260, viewportHeight - statusBarHeight - (compact ? 64 : 84))
+
   const lyricCardBg = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.45)'
   const lyricCardBorder = isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.07)'
 
   return (
-    <View style={{ ...styles.root, paddingTop: statusBarHeight + 6 }}>
-      <Header />
-      <View style={styles.stage}>
-        <View style={styles.leftConsole}>
-          <Pic componentId={componentId} />
-          <Player />
+    <View style={[styles.root, { paddingTop: statusBarHeight + (compact ? 2 : 6), paddingBottom: compact ? 10 : 18 }]}>
+      <Header compact={compact} />
+      <View
+        style={[
+          styles.stage,
+          {
+            paddingHorizontal: compact ? 14 : 24,
+            paddingTop: compact ? 4 : 6,
+            gap: compact ? 14 : 24,
+          },
+        ]}
+      >
+        <View
+          onLayout={handleConsoleLayout}
+          style={[
+            styles.leftConsole,
+            {
+              width: `${leftRatio * 100}%`,
+              paddingHorizontal: compact ? 4 : 8,
+            },
+          ]}
+        >
+          <Pic
+            componentId={componentId}
+            consoleWidth={effectiveConsoleWidth}
+            consoleHeight={effectiveConsoleHeight}
+            compact={compact}
+          />
+          <Player compact={compact} />
         </View>
-        <View style={[styles.rightLyricCard, { backgroundColor: lyricCardBg, borderColor: lyricCardBorder }]}>
+        <View
+          style={[
+            styles.rightLyricCard,
+            {
+              backgroundColor: lyricCardBg,
+              borderColor: lyricCardBorder,
+              borderRadius: compact ? 18 : 24,
+              paddingHorizontal: compact ? 10 : 14,
+            },
+          ]}
+        >
           <Lyric />
         </View>
       </View>
@@ -71,28 +123,20 @@ const styles = createStyle({
   root: {
     flex: 1,
     flexDirection: 'column',
-    paddingBottom: 18,
   },
   stage: {
     flex: 1,
     flexDirection: 'row',
-    paddingHorizontal: 24,
-    paddingTop: 6,
-    gap: 24,
   },
   leftConsole: {
-    width: '44%',
     flexGrow: 0,
     flexShrink: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 8,
   },
   rightLyricCard: {
     flex: 1,
-    borderRadius: 24,
     borderWidth: 1,
     overflow: 'hidden',
-    paddingHorizontal: 14,
   },
 })
