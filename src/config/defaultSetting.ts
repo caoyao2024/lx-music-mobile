@@ -83,6 +83,7 @@ const defaultSetting: LX.AppSetting = {
   'byd.voiceControl.enable': true, // 小迪语音双向对接开关：默认开启
   'byd.voiceControl.showTip': true, // 收到语音/车机播控指令时弹出提示
   'byd.lowBeamTheme.enable': true, // 近光灯自动日夜主题
+  'byd.clusterLyric.mode': 'standard', // 仪表盘歌词显示模式：standard(标准双行) / newline(换行双行) / single(经典单行)
 
   // 'theme.id': 'blue_plus',
   'theme.id': 'green',

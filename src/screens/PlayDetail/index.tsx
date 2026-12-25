@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { type LayoutChangeEvent, View } from 'react-native'
 import { useWindowSize } from '@/utils/hooks'
-import { windowSizeTools } from '@/utils/windowSizeTools'
 
 import Vertical from './Vertical'
 import Horizontal from './Horizontal'
@@ -24,11 +23,11 @@ export default ({ componentId }: { componentId: string }) => {
     if (!width || !height) return
     const nextW = Math.round(width)
     const nextH = Math.round(height)
-    setViewport(prev => (prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH }))
-    const cur = windowSizeTools.getSize()
-    if (Math.abs(cur.width - nextW) > 2 || Math.abs(cur.height - nextH) > 2) {
-      windowSizeTools.setWindowSize(nextW, nextH)
-    }
+    setViewport(prev => (
+      Math.abs(prev.width - nextW) <= 4 && Math.abs(prev.height - nextH) <= 4
+        ? prev
+        : { width: nextW, height: nextH }
+    ))
   }, [])
 
   const activeW = viewport.width || winSize.width

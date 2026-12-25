@@ -57,7 +57,11 @@ export default memo(({ componentId, viewportWidth, viewportHeight }: {
     const { width, height } = e.nativeEvent.layout
     const w = Math.round(width)
     const h = Math.round(height)
-    setConsoleSize(prev => (prev.width === w && prev.height === h ? prev : { width: w, height: h }))
+    setConsoleSize(prev => (
+      Math.abs(prev.width - w) <= 4 && Math.abs(prev.height - h) <= 4
+        ? prev
+        : { width: w, height: h }
+    ))
   }, [])
 
   // 比亚迪七分屏（或较矮横屏窗口）自动切换为紧凑比例，防止封面过大与底部按钮被裁切

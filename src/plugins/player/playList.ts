@@ -195,6 +195,61 @@ export const playMusic = (musicInfo: LX.Player.PlayMusic, url: string, time: num
 
 // let musicId = null
 // let duration = 0
+export const buildClusterNowPlayingTitles = (
+  mInfo: Pick<LX.Player.MusicInfo, 'id' | 'name' | 'singer' | 'album'>,
+  lrc?: string | null,
+): { title: string, artist: string, album: string, lyric: string } => {
+  const songName = mInfo.name || 'Unknow'
+  const singer = mInfo.singer ?? ''
+  const album = mInfo.album ?? ''
+  const currentLyric = lrc?.trim() ?? ''
+  const mode = settingState.setting['byd.clusterLyric.mode'] ?? 'standard'
+  const enableClusterLyric = settingState.setting['player.isShowBluetoothLyric']
+  const fullLyric = getCurrentFullLyric(mInfo.id) ?? ''
+
+  if (!enableClusterLyric || !currentLyric) {
+    return {
+      title: songName,
+      artist: singer,
+      album,
+      lyric: fullLyric,
+    }
+  }
+
+  const songWithSinger = singer ? `${songName} - ${singer}` : songName
+  switch (mode) {
+    case 'album':
+      return {
+        title: songName,
+        artist: singer,
+        album: currentLyric,
+        lyric: currentLyric,
+      }
+    case 'newline':
+      return {
+        title: `${songWithSinger}\n${currentLyric}`,
+        artist: '',
+        album,
+        lyric: currentLyric,
+      }
+    case 'single':
+      return {
+        title: currentLyric,
+        artist: songWithSinger,
+        album,
+        lyric: fullLyric || currentLyric,
+      }
+    case 'standard':
+    default:
+      return {
+        title: songName,
+        artist: singer,
+        album,
+        lyric: currentLyric,
+      }
+  }
+}
+
 let prevArtwork: string | undefined
 const updateMetaInfo = async(mInfo: LX.Player.MusicInfo) => {
   const isShowNotificationImage = settingState.setting['player.isShowNotificationImage']
@@ -213,22 +268,14 @@ const updateMetaInfo = async(mInfo: LX.Player.MusicInfo) => {
   state.isPlaying = await TrackPlayer.getState() == State.Playing
   let artwork = isShowNotificationImage ? mInfo.pic ?? prevArtwork : undefined
   if (mInfo.pic) prevArtwork = mInfo.pic
-  let title: string
-  let artist: string
-  if (playerState.lastLyric == null) {
-    title = mInfo.name ?? 'Unknow'
-    artist = mInfo.singer ?? 'Unknow'
-  } else {
-    title = playerState.lastLyric
-    artist = `${mInfo.name}${mInfo.singer ? ` - ${mInfo.singer}` : ''}`
-  }
+  const { title, artist, album, lyric } = buildClusterNowPlayingTitles(mInfo, playerState.lastLyric)
   await TrackPlayer.updateNowPlayingMetadata({
     title,
     artist,
-    album: mInfo.album ?? undefined,
+    album: album || undefined,
     artwork,
     duration: state.prevDuration || 0,
-    lyric: getCurrentFullLyric(mInfo.id),
+    lyric: lyric || undefined,
   }, state.isPlaying)
 }
 

@@ -5,6 +5,7 @@ import { onDesktopLyricPositionChange, showDesktopLyric, onLyricLinePlay, showRe
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
 import { updateNowPlayingTitles } from '@/plugins/player/utils'
+import { buildClusterNowPlayingTitles } from '@/plugins/player/playList'
 import { setLastLyric } from '@/core/player/playInfo'
 
 const syncDesktopLyricVisibility = (appState: AppStateStatus = AppState.currentState) => {
@@ -15,19 +16,7 @@ const syncDesktopLyricVisibility = (appState: AppStateStatus = AppState.currentS
 
 const updateRemoteLyric = async(lrc?: string) => {
   setLastLyric(lrc)
-  if (lrc == null) {
-    void updateNowPlayingTitles({
-      title: playerState.musicInfo.name,
-      artist: playerState.musicInfo.singer ?? '',
-      album: playerState.musicInfo.album ?? '',
-    })
-  } else {
-    void updateNowPlayingTitles({
-      title: lrc,
-      artist: `${playerState.musicInfo.name}${playerState.musicInfo.singer ? ` - ${playerState.musicInfo.singer}` : ''}`,
-      album: playerState.musicInfo.album ?? '',
-    })
-  }
+  void updateNowPlayingTitles(buildClusterNowPlayingTitles(playerState.musicInfo, lrc))
 }
 
 export default async(setting: LX.AppSetting) => {
@@ -68,6 +57,9 @@ export default async(setting: LX.AppSetting) => {
   global.state_event.on('configUpdated', keys => {
     if (keys.includes('desktopLyric.hideInForeground')) {
       syncDesktopLyricVisibility(AppState.currentState)
+    }
+    if (keys.includes('byd.clusterLyric.mode') && playerState.musicInfo.id) {
+      void updateRemoteLyric(playerState.lastLyric ?? undefined)
     }
   })
 

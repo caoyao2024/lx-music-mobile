@@ -35,7 +35,11 @@ export const init = async() => {
 const handleSetLyric = async(lyric: string, translation = '', romalrc = '') => {
   lrcSetLyric(lyric, translation, romalrc)
   await setDesktopLyric(lyric, translation, romalrc)
-  if (settingState.setting['player.isShowBluetoothFullLyric']) {
+  const mode = settingState.setting['byd.clusterLyric.mode'] ?? 'standard'
+  const useRealtimeLineOnLyricField =
+    settingState.setting['player.isShowBluetoothLyric'] &&
+    (mode === 'standard' || mode === 'album' || mode === 'newline')
+  if (settingState.setting['player.isShowBluetoothFullLyric'] && !useRealtimeLineOnLyricField) {
     void updateNowPlayingTitles({
       lyric,
     })

@@ -400,6 +400,15 @@ declare global {
        * 比亚迪近光灯/环境光自动切换日夜深浅色主题
        */
       'byd.lowBeamTheme.enable': boolean
+
+      /**
+       * 比亚迪仪表盘歌词显示模式：
+       * - standard: 标准双行（TITLE=歌名，ARTIST=歌手，LYRICS/DISPLAY_SUBTITLE=当前实时歌词）
+       * - album: 专辑位双行（TITLE=歌名，ARTIST=歌手，ALBUM/LYRICS=当前实时歌词）
+       * - newline: 换行双行（TITLE=歌名 - 歌手\n当前歌词，ARTIST=""，LYRICS=当前实时歌词）
+       * - single: 经典单行（TITLE=当前歌词，ARTIST=歌名 - 歌手）
+       */
+      'byd.clusterLyric.mode': 'standard' | 'album' | 'newline' | 'single'
     }
   }
 }

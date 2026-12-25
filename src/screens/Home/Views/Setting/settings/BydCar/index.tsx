@@ -27,6 +27,7 @@ export default memo(() => {
   const voiceTipEnable = useSettingValue('byd.voiceControl.showTip')
   const clusterLyricEnable = useSettingValue('player.isShowBluetoothLyric')
   const clusterFullLyricEnable = useSettingValue('player.isShowBluetoothFullLyric')
+  const clusterLyricMode = useSettingValue('byd.clusterLyric.mode')
   const lowBeamEnable = useSettingValue('byd.lowBeamTheme.enable')
   const isAudioOffload = useSettingValue('player.isEnableAudioOffload')
 
@@ -57,14 +58,27 @@ export default memo(() => {
         title: playerState.musicInfo.name,
         artist: playerState.musicInfo.singer ?? '',
         album: playerState.musicInfo.album ?? '',
+        lyric: clusterFullLyricEnable && playerState.musicInfo.lrc ? playerState.musicInfo.lrc : '',
       })
     }
-    toast(enable ? '已开启仪表盘实时单行歌词推送' : '已关闭仪表盘实时单行歌词推送')
+    toast(enable ? '已开启仪表盘实时歌词推送' : '已关闭仪表盘实时歌词推送')
+  }
+
+  const handleChangeClusterLyricMode = (mode: 'standard' | 'album' | 'newline' | 'single') => {
+    if (clusterLyricMode === mode) return
+    updateSetting({ 'byd.clusterLyric.mode': mode })
+    const labelMap = {
+      standard: '标准双行（TITLE/ARTIST + LYRICS/SUBTITLE）',
+      album: '专辑位双行（TITLE/ARTIST + ALBUM 推送当前歌词）',
+      newline: '换行双行（标题内换行：歌名-歌手 / 当前歌词）',
+      single: '经典单行（当前歌词 - 歌名 - 歌手）',
+    }
+    toast(`已切换仪表盘歌词模式：${labelMap[mode]}`)
   }
 
   const handleToggleClusterFullLyric = (enable: boolean) => {
     updateSetting({ 'player.isShowBluetoothFullLyric': enable })
-    if (enable && playerState.musicInfo.lrc) {
+    if (enable && playerState.musicInfo.lrc && (!clusterLyricEnable || clusterLyricMode === 'single')) {
       void updateNowPlayingTitles({
         lyric: playerState.musicInfo.lrc,
       })
@@ -120,13 +134,48 @@ export default memo(() => {
         <CheckBoxItem
           check={clusterLyricEnable}
           onChange={handleToggleClusterLyric}
-          label="开启仪表盘实时单行歌词（默认开启）"
+          label="开启仪表盘实时歌词推送（默认开启）"
           helpDesc="通过车机 MediaSession 实时推送当前播放行歌词至仪表盘及多媒体卡片。"
         />
+        {clusterLyricEnable ? (
+          <View style={styles.modeList}>
+            <Text style={styles.tipText} size={13} color={theme['c-font-label']}>
+              仪表盘歌词排版模式（切换后立即生效，无需重启）：
+            </Text>
+            <CheckBoxItem
+              need
+              check={clusterLyricMode === 'standard'}
+              onChange={() => { handleChangeClusterLyricMode('standard') }}
+              label="标准双行（LYRICS + SUBTITLE）：第一行 歌曲名-作者，第二行 当前歌词"
+              helpDesc="标题与歌手保持原字段，同时通过 LYRICS / DISPLAY_SUBTITLE / DISPLAY_DESCRIPTION 推送当前歌词。"
+            />
+            <CheckBoxItem
+              need
+              check={clusterLyricMode === 'album'}
+              onChange={() => { handleChangeClusterLyricMode('album') }}
+              label="专辑位双行（ALBUM）：第一行 歌曲名-作者，专辑位推送当前歌词"
+              helpDesc="若车机仪表盘第二行读取的是专辑（ALBUM）字段，可切到此模式。"
+            />
+            <CheckBoxItem
+              need
+              check={clusterLyricMode === 'newline'}
+              onChange={() => { handleChangeClusterLyricMode('newline') }}
+              label="换行双行（兼容）：标题内换行显示 歌曲名-作者 / 当前歌词"
+              helpDesc="在标题内插入换行符，尝试强制折为两行显示。"
+            />
+            <CheckBoxItem
+              need
+              check={clusterLyricMode === 'single'}
+              onChange={() => { handleChangeClusterLyricMode('single') }}
+              label="经典单行：当前歌词 - 歌曲名 - 作者"
+              helpDesc="兼容仅显示单行标题的旧款车机或普通蓝牙设备。"
+            />
+          </View>
+        ) : null}
         <CheckBoxItem
           check={clusterFullLyricEnable}
           onChange={handleToggleClusterFullLyric}
-          label="推送完整 LRC 歌词（供支持完整歌词的仪表盘/中控使用）"
+          label="推送完整 LRC 歌词（仅关闭实时歌词或经典单行模式时生效）"
         />
       </SubTitle>
 
@@ -196,6 +245,10 @@ const styles = createStyle({
     marginBottom: 4,
     paddingLeft: 25,
     lineHeight: 20,
+  },
+  modeList: {
+    paddingLeft: 12,
+    marginBottom: 4,
   },
   presetWrap: {
     flexDirection: 'row',
